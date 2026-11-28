@@ -6,6 +6,45 @@
 
 ---
 
+## 零、最快路径：一条命令部署（推荐）
+
+不想逐步敲命令的话，用仓库里的 `deploy/install.sh`。它把下面第二章的 9 个小节全部自动化了，并且可重复执行（已装的跳过、已有数据的库不会被清空）。
+
+```bash
+# 1) 服务器上准备两个文件：campus-trade.jar、install.sh（放在同一目录，如 /root）
+# 2) 执行
+sudo bash install.sh
+
+# 需要自定义数据库密码 / 域名时
+sudo DB_PASS='YourPass123' SERVER_NAME='shop.example.com' bash install.sh
+```
+
+脚本会自动完成：
+
+| 步骤 | 内容 |
+| --- | --- |
+| 1 | 检测发行版（apt / dnf / yum），自动选择安装命令 |
+| 2 | 安装 JDK（17 优先，回落 11 / 8） |
+| 3 | 安装并启动 MariaDB，建库 `campus_trade`、建账号、导入建表脚本 |
+| 4 | 安装并启动 Redis（失败不阻断，应用自动降级查库） |
+| 5 | 创建 `campus` 低权限账号、`/opt/campus-trade` 与 `/data/campus-trade` 目录 |
+| 6 | 生成 `.env`（权限 600，数据库密码写在这里），写入 systemd 单元 |
+| 7 | 配置 Nginx 反代，并从 jar 中提取静态资源交给 Nginx 直接返回 |
+| 8 | 放行防火墙端口，等待应用就绪后输出访问地址与账号 |
+
+部署完成后输出：
+
+```
+访问地址 : http://服务器IP/
+管理员   : admin / 123456
+测试用户 : user01 / 123456
+常用命令 : systemctl status campus-trade / journalctl -u campus-trade -f
+```
+
+> 若服务器在国内且拉取 GitHub 较慢，建议本地 `mvn clean package -DskipTests` 打包后再 `scp` 上传 jar，不要在服务器上编译。
+
+---
+
 ## 一、环境要求
 
 | 组件 | 版本 | 是否必须 | 说明 |
