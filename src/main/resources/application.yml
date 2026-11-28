@@ -1,0 +1,94 @@
+# ===================================================================
+# 校园二手闲置交易平台 - 主配置
+# 多环境：dev(开发) / test(测试) / prod(生产)，通过 spring.profiles.active 切换
+# 对应课程考点：第2章 配置管理（yml 多环境、配置绑定、环境切换）
+# ===================================================================
+server:
+  port: 8080
+  servlet:
+    context-path: /
+    encoding:
+      charset: UTF-8
+      enabled: true
+      force: true
+
+spring:
+  profiles:
+    active: dev
+  application:
+    name: campus-trade
+  # ---------- Thymeleaf 模板引擎（第4章） ----------
+  thymeleaf:
+    prefix: classpath:/templates/
+    suffix: .html
+    mode: HTML
+    encoding: UTF-8
+    cache: false
+  # ---------- 文件上传大小限制（第3章） ----------
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 5MB
+      max-request-size: 25MB
+  mvc:
+    hiddenmethod:
+      filter:
+        enabled: true
+
+# ---------- MyBatis-Plus（第5章） ----------
+mybatis-plus:
+  mapper-locations: classpath*:/mapper/**/*.xml
+  type-aliases-package: com.campus.trade.entity,com.campus.trade.vo
+  configuration:
+    map-underscore-to-camel-case: true
+    cache-enabled: false
+  global-config:
+    banner: false
+    db-config:
+      id-type: auto
+      logic-delete-field: deleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+
+# ---------- 业务自定义配置（@ConfigurationProperties 绑定） ----------
+app:
+  # 上传文件本地存储目录（结尾必须带 /）
+  upload-path: ./uploads/
+  # 静态资源访问前缀
+  upload-url-prefix: /uploads/
+  # 学校/平台名称，页面标题使用
+  platform-name: 校园闲置集市
+  # 缓存开关与 key 统一管理（第6章）
+  cache:
+    enabled: true
+    hot-item-key: campus:hot:items
+    category-key: campus:all:categories
+    hot-item-size: 8
+    hot-item-ttl: 1800
+    category-ttl: 3600
+    item-detail-ttl: 600
+  # 邮件通知开关（第9章）
+  mail:
+    enabled: false
+    from: campus-trade@example.com
+  # 定时任务参数（第9章）
+  task:
+    offline-item-expire-days: 30
+  # RabbitMQ 异步开关（第8章，高阶级扩展，默认关闭便于本地无 MQ 环境启动）
+  mq:
+    enabled: false
+    order-queue: campus.order.queue
+    order-exchange: campus.order.exchange
+    order-routing-key: order.created
+    order-delay-queue: campus.order.delay.queue
+    order-delay-exchange: campus.order.delay.exchange
+    order-delay-routing-key: order.delay
+    order-delay-ms: 1800000
+  # 订单相关
+  order:
+    pay-timeout-minutes: 30
+
+logging:
+  level:
+    root: info
+    com.campus.trade: debug

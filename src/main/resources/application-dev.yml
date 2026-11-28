@@ -1,0 +1,50 @@
+# ================= 开发环境 =================
+spring:
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/campus_trade?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    username: root
+    password: 123456
+    hikari:
+      minimum-idle: 5
+      maximum-pool-size: 15
+      connection-timeout: 30000
+  redis:
+    host: localhost
+    port: 6379
+    password:
+    database: 0
+    timeout: 3000ms
+    lettuce:
+      pool:
+        max-active: 16
+        max-idle: 8
+        min-idle: 2
+  # 本地邮件测试建议使用 MailHog(127.0.0.1:1025) 或 QQ 邮箱 SMTP
+  mail:
+    host: localhost
+    port: 1025
+    username:
+    password:
+    default-encoding: UTF-8
+    properties:
+      mail:
+        smtp:
+          auth: false
+          starttls:
+            enable: false
+
+mybatis-plus:
+  configuration:
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+
+app:
+  upload-path: ./uploads/
+  mail:
+    enabled: false   # 开发环境默认不发真实邮件，只打印日志；改为 true 并配置 SMTP 即可真实发送
+  mq:
+    enabled: false
+
+logging:
+  level:
+    com.campus.trade: debug

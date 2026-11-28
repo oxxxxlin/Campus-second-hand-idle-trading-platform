@@ -1,0 +1,33 @@
+# ================= 测试环境 =================
+spring:
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://192.168.10.101:3306/campus_trade_test?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    username: tester
+    password: tester123
+  redis:
+    host: 192.168.10.102
+    port: 6379
+    database: 1
+  mail:
+    host: smtp.qq.com
+    port: 465
+    username: campus-trade@example.com
+    password: your-smtp-auth-code
+    properties:
+      mail:
+        smtp:
+          auth: true
+          ssl:
+            enable: true
+
+app:
+  upload-path: /data/campus-trade/test/uploads/
+  mail:
+    enabled: true
+  mq:
+    enabled: true
+
+logging:
+  level:
+    com.campus.trade: info
