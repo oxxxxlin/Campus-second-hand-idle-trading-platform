@@ -5,6 +5,9 @@
 # ===================================================================
 server:
   port: 8080
+  # 部署在 Nginx / 内网穿透后面时，按 X-Forwarded-* 头还原真实协议与客户端 IP，
+  # 否则登录后的 302 跳转会写成 http://，在 https 站点上被浏览器拦截
+  forward-headers-strategy: framework
   servlet:
     context-path: /
     encoding:
