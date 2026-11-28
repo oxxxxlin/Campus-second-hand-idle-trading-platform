@@ -1,0 +1,22 @@
+# 构建产物与运行数据不进镜像
+target/
+uploads/
+logs/
+*.log
+
+# 版本库与 CI
+.git/
+.github/
+
+# 文档与部署脚本（镜像里用不到）
+docs/
+deploy/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# 本地压缩包
+*.zip
+*.bundle

@@ -1,0 +1,38 @@
+# =====================================================================
+# Render Blueprint：new + → Blueprint → 选中本仓库即可自动创建服务
+# 数据库使用外部 MySQL（推荐 TiDB Cloud Serverless 免费版），故此处不声明
+# =====================================================================
+services:
+  - type: web
+    name: campus-trade
+    runtime: docker
+    plan: free
+    region: singapore          # 可选 oregon / frankfurt / ohio，新加坡离国内最近
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /
+    autoDeploy: true
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      # 下面三项在 Render 控制台手工填写（sync: false 表示不写进仓库）
+      - key: SPRING_DATASOURCE_URL
+        sync: false
+      - key: SPRING_DATASOURCE_USERNAME
+        sync: false
+      - key: SPRING_DATASOURCE_PASSWORD
+        sync: false
+      # 512MB 内存下的生存配置
+      - key: SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE
+        value: "5"
+      - key: SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE
+        value: "1"
+      - key: SERVER_TOMCAT_THREADS_MAX
+        value: "20"
+      - key: APP_MQ_ENABLED
+        value: "false"
+      - key: APP_MAIL_ENABLED
+        value: "false"
+      - key: UPLOAD_PATH
+        value: /tmp/uploads/
+      - key: LOGGING_FILE_NAME
+        value: /tmp/logs/campus-trade.log
