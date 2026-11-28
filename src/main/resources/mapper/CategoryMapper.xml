@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 分类 Mapper XML：子查询统计每个分类下的在售物品数 -->
+<mapper namespace="com.campus.trade.mapper.CategoryMapper">
+
+    <select id="selectWithItemCount" resultType="com.campus.trade.entity.Category">
+        SELECT c.id,
+               c.name,
+               c.icon,
+               c.sort,
+               c.status,
+               (SELECT COUNT(*) FROM item i
+                 WHERE i.category_id = c.id AND i.deleted = 0 AND i.status = 1) AS item_count
+        FROM category c
+        ORDER BY c.sort ASC, c.id ASC
+    </select>
+
+    <select id="countItemsByCategory" resultType="int">
+        SELECT COUNT(*) FROM item WHERE category_id = #{categoryId} AND deleted = 0
+    </select>
+</mapper>

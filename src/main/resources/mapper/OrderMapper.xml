@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 订单 Mapper XML：四表关联（订单 + 物品 + 买家 + 卖家） -->
+<mapper namespace="com.campus.trade.mapper.OrderMapper">
+
+    <select id="selectOrderPage" resultType="com.campus.trade.vo.OrderVO">
+        SELECT o.id,
+               o.order_no,
+               o.amount,
+               o.status,
+               o.remark,
+               o.cancel_reason,
+               o.create_time,
+               o.pay_time,
+               o.finish_time,
+               o.item_id,
+               i.title     AS item_title,
+               i.cover_img AS item_cover,
+               o.buyer_id,
+               b.nickname  AS buyer_name,
+               o.seller_id,
+               s.nickname  AS seller_name
+        FROM orders o
+        LEFT JOIN item i ON i.id = o.item_id
+        LEFT JOIN user b ON b.id = o.buyer_id
+        LEFT JOIN user s ON s.id = o.seller_id
+        <where>
+            <if test="buyerId != null">AND o.buyer_id = #{buyerId}</if>
+            <if test="sellerId != null">AND o.seller_id = #{sellerId}</if>
+            <if test="status != null">AND o.status = #{status}</if>
+            <if test="keyword != null and keyword != ''">
+                AND (o.order_no LIKE CONCAT('%', #{keyword}, '%')
+                OR i.title LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+        </where>
+        ORDER BY o.id DESC
+    </select>
+
+    <select id="selectOrderDetail" resultType="com.campus.trade.vo.OrderVO">
+        SELECT o.id,
+               o.order_no,
+               o.amount,
+               o.status,
+               o.remark,
+               o.cancel_reason,
+               o.create_time,
+               o.pay_time,
+               o.finish_time,
+               o.item_id,
+               i.title     AS item_title,
+               i.cover_img AS item_cover,
+               o.buyer_id,
+               b.nickname  AS buyer_name,
+               o.seller_id,
+               s.nickname  AS seller_name
+        FROM orders o
+        LEFT JOIN item i ON i.id = o.item_id
+        LEFT JOIN user b ON b.id = o.buyer_id
+        LEFT JOIN user s ON s.id = o.seller_id
+        WHERE o.order_no = #{orderNo}
+    </select>
+</mapper>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 留言 Mapper XML：留言与用户表的关联查询 -->
+<mapper namespace="com.campus.trade.mapper.ItemMessageMapper">
+
+    <select id="selectMessageList" resultType="com.campus.trade.vo.MessageVO">
+        SELECT m.id,
+               m.parent_id,
+               m.content,
+               m.create_time,
+               m.user_id,
+               u.nickname AS nickname,
+               u.avatar   AS avatar
+        FROM item_message m
+        LEFT JOIN user u ON u.id = m.user_id
+        WHERE m.item_id = #{itemId} AND m.deleted = 0
+        ORDER BY m.id ASC
+    </select>
+
+    <select id="countByItem" resultType="int">
+        SELECT COUNT(*) FROM item_message WHERE item_id = #{itemId} AND deleted = 0
+    </select>
+</mapper>

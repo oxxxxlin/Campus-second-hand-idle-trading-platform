@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+    物品 Mapper XML
+    考点：多表关联查询、动态 SQL（<where>/<if>/<choose>）、分页、原子更新
+-->
+<mapper namespace="com.campus.trade.mapper.ItemMapper">
+
+    <!-- 公共查询列：item 主表 + 分类名 + 卖家信息 -->
+    <sql id="itemColumns">
+        i.id, i.user_id, i.category_id, i.title, i.description, i.price, i.original_price,
+        i.cover_img, i.condition_level, i.trade_place, i.status, i.view_count, i.audit_remark,
+        i.create_time,
+        c.name AS category_name,
+        u.nickname AS seller_name, u.avatar AS seller_avatar, u.role AS seller_role
+    </sql>
+
+    <!-- 1. 条件分页查询 -->
+    <select id="selectItemPage" resultType="com.campus.trade.vo.ItemVO">
+        SELECT
+        <include refid="itemColumns"/>
+        FROM item i
+        LEFT JOIN category c ON c.id = i.category_id
+        LEFT JOIN user u ON u.id = i.user_id
+        <where>
+            i.deleted = 0
+            <if test="q.keyword != null and q.keyword != ''">
+                AND (i.title LIKE CONCAT('%', #{q.keyword}, '%')
+                OR i.description LIKE CONCAT('%', #{q.keyword}, '%'))
+            </if>
+            <if test="q.categoryId != null">
+                AND i.category_id = #{q.categoryId}
+            </if>
+            <if test="q.minPrice != null">
+                AND i.price &gt;= #{q.minPrice}
+            </if>
+            <if test="q.maxPrice != null">
+                AND i.price &lt;= #{q.maxPrice}
+            </if>
+            <if test="q.status != null">
+                AND i.status = #{q.status}
+            </if>
+            <if test="q.userId != null">
+                AND i.user_id = #{q.userId}
+            </if>
+        </where>
+        <choose>
+            <when test='"priceAsc".equals(q.sort)'>ORDER BY i.price ASC, i.id DESC</when>
+            <when test='"priceDesc".equals(q.sort)'>ORDER BY i.price DESC, i.id DESC</when>
+            <when test='"hot".equals(q.sort)'>ORDER BY i.view_count DESC, i.id DESC</when>
+            <when test='"old".equals(q.sort)'>ORDER BY i.id ASC</when>
+            <otherwise>ORDER BY i.id DESC</otherwise>
+        </choose>
+    </select>
+
+    <!-- 2. 物品详情：额外统计留言条数 -->
+    <select id="selectItemDetail" resultType="com.campus.trade.vo.ItemVO">
+        SELECT
+        <include refid="itemColumns"/>,
+        (SELECT COUNT(*) FROM item_message m WHERE m.item_id = i.id AND m.deleted = 0) AS message_count
+        FROM item i
+        LEFT JOIN category c ON c.id = i.category_id
+        LEFT JOIN user u ON u.id = i.user_id
+        WHERE i.id = #{id} AND i.deleted = 0
+    </select>
+
+    <!-- 3. 热门物品（首页缓存的数据源） -->
+    <select id="selectHotItems" resultType="com.campus.trade.vo.ItemVO">
+        SELECT
+        <include refid="itemColumns"/>
+        FROM item i
+        LEFT JOIN category c ON c.id = i.category_id
+        LEFT JOIN user u ON u.id = i.user_id
+        WHERE i.deleted = 0 AND i.status = 1
+        ORDER BY i.view_count DESC, i.id DESC
+        LIMIT #{limit}
+    </select>
+
+    <!-- 4. 最新上架 -->
+    <select id="selectLatestItems" resultType="com.campus.trade.vo.ItemVO">
+        SELECT
+        <include refid="itemColumns"/>
+        FROM item i
+        LEFT JOIN category c ON c.id = i.category_id
+        LEFT JOIN user u ON u.id = i.user_id
+        WHERE i.deleted = 0 AND i.status = 1
+        ORDER BY i.id DESC
+        LIMIT #{limit}
+    </select>
+
+    <!-- 5. 浏览量原子自增 -->
+    <update id="increaseViewCount">
+        UPDATE item SET view_count = view_count + 1 WHERE id = #{id}
+    </update>
+
+    <!-- 6. 状态流转：带期望状态校验，防止并发重复操作 -->
+    <update id="updateStatus">
+        UPDATE item
+        SET status = #{status}, update_time = NOW()
+        WHERE id = #{id} AND status = #{expectStatus} AND deleted = 0
+    </update>
+
+    <!-- 7. 清理长期已下架物品（定时任务调用，逻辑删除） -->
+    <update id="cleanOfflineItems">
+        UPDATE item
+        SET deleted = 1, update_time = NOW()
+        WHERE status = 2
+          AND deleted = 0
+          AND update_time &lt; DATE_SUB(NOW(), INTERVAL #{days} DAY)
+    </update>
+</mapper>

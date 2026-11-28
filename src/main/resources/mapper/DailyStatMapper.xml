@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 日统计 Mapper XML -->
+<mapper namespace="com.campus.trade.mapper.DailyStatMapper">
+
+    <select id="selectRecent" resultType="com.campus.trade.entity.DailyStat">
+        SELECT id, stat_date, new_user_count, new_item_count, order_count, trade_amount, create_time
+        FROM daily_stat
+        WHERE stat_date &gt;= #{startDate}
+        ORDER BY stat_date ASC
+    </select>
+</mapper>

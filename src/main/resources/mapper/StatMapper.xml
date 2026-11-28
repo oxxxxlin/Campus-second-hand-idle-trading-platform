@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+    统计 Mapper XML
+    考点：聚合查询、分组统计，为后台 ECharts 看板与每日定时任务提供数据
+-->
+<mapper namespace="com.campus.trade.mapper.StatMapper">
+
+    <!-- 平台总览指标 -->
+    <select id="selectOverview" resultType="java.util.HashMap">
+        SELECT (SELECT COUNT(*) FROM user WHERE deleted = 0)                                AS userCount,
+               (SELECT COUNT(*) FROM item WHERE deleted = 0 AND status = 1)                  AS onSaleCount,
+               (SELECT COUNT(*) FROM item WHERE deleted = 0 AND status = 0)                  AS pendingAuditCount,
+               (SELECT COUNT(*) FROM orders)                                                AS orderCount,
+               (SELECT IFNULL(SUM(amount), 0) FROM orders WHERE status IN (1, 2))            AS tradeAmount,
+               (SELECT COUNT(*) FROM orders WHERE status = 0)                                AS unpaidCount
+    </select>
+
+    <!-- 近 N 天交易日趋势 -->
+    <select id="selectOrderTrend" resultType="java.util.HashMap">
+        SELECT DATE(o.create_time)         AS statDay,
+               COUNT(*)                    AS orderCount,
+               IFNULL(SUM(o.amount), 0)    AS amount
+        FROM orders o
+        WHERE o.status IN (1, 2)
+          AND o.create_time &gt;= #{startDate}
+        GROUP BY DATE(o.create_time)
+        ORDER BY statDay ASC
+    </select>
+
+    <!-- 近 N 天新增用户趋势 -->
+    <select id="selectUserTrend" resultType="java.util.HashMap">
+        SELECT DATE(u.create_time) AS statDay, COUNT(*) AS userCount
+        FROM user u
+        WHERE u.deleted = 0
+          AND u.create_time &gt;= #{startDate}
+        GROUP BY DATE(u.create_time)
+        ORDER BY statDay ASC
+    </select>
+
+    <!-- 物品分类占比 -->
+    <select id="selectCategoryDistribution" resultType="java.util.HashMap">
+        SELECT c.name             AS name,
+               COUNT(i.id)        AS value
+        FROM category c
+        LEFT JOIN item i ON i.category_id = c.id AND i.deleted = 0 AND i.status = 1
+        GROUP BY c.id, c.name
+        ORDER BY value DESC
+    </select>
+
+    <!-- 单日汇总（定时任务写入 daily_stat） -->
+    <select id="selectDaySummary" resultType="java.util.HashMap">
+        SELECT (SELECT COUNT(*) FROM user WHERE deleted = 0 AND DATE(create_time) = #{day})             AS newUserCount,
+               (SELECT COUNT(*) FROM item WHERE deleted = 0 AND DATE(create_time) = #{day})             AS newItemCount,
+               (SELECT COUNT(*) FROM orders WHERE status IN (1, 2) AND DATE(create_time) = #{day})      AS orderCount,
+               (SELECT IFNULL(SUM(amount), 0) FROM orders WHERE status IN (1, 2) AND DATE(create_time) = #{day}) AS tradeAmount
+    </select>
+</mapper>
