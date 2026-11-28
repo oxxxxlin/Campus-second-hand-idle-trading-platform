@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title th:text="${platformName != null ? '我的订单 · ' + platformName : '我的订单 · 校园闲置集市'}">我的订单 · 校园闲置集市</title>
+    <th:block th:replace="~{fragments/common :: head}"></th:block>
+</head>
+<body>
+
+<header th:replace="~{fragments/common :: nav('')}"></header>
+
+<div th:replace="~{fragments/common :: alerts}"></div>
+
+<main class="container">
+    <div class="center-layout">
+
+        <aside class="side-menu">
+            <a th:href="@{/user/center}">👤 个人资料</a>
+            <a th:href="@{/user/items}">📦 我的发布</a>
+            <a th:href="@{/user/orders(type='buy')}" th:classappend="${type == 'buy'} ? 'active'">🛒 我买到的</a>
+            <a th:href="@{/user/orders(type='sell')}" th:classappend="${type == 'sell'} ? 'active'">💰 我卖出的</a>
+            <a th:href="@{/user/favorites}">⭐ 我的收藏</a>
+            <a th:href="@{/user/history}">🕘 最近浏览</a>
+            <a th:href="@{/item/publish}">➕ 发布闲置</a>
+        </aside>
+
+        <section>
+            <div class="sort-bar">
+                <a th:href="@{/user/orders(type=${type})}"
+                   th:classappend="${status == null} ? 'active'">全部</a>
+                <a th:href="@{/user/orders(type=${type}, status=0)}"
+                   th:classappend="${status != null and status == 0} ? 'active'">待支付</a>
+                <a th:href="@{/user/orders(type=${type}, status=1)}"
+                   th:classappend="${status != null and status == 1} ? 'active'">待交付</a>
+                <a th:href="@{/user/orders(type=${type}, status=2)}"
+                   th:classappend="${status != null and status == 2} ? 'active'">已完成</a>
+                <a th:href="@{/user/orders(type=${type}, status=3)}"
+                   th:classappend="${status != null and status == 3} ? 'active'">已取消</a>
+                <span class="count"
+                      th:text="${'共 ' + page.total + ' 笔' + (type == 'buy' ? '买入订单' : '卖出订单')}">共 0 笔</span>
+            </div>
+
+            <div class="card card-pad" th:each="o : ${page.records}" style="margin-bottom:14px">
+                <div style="display:flex;justify-content:space-between;align-items:center;
+                            border-bottom:1px dashed #e9ebf0;padding-bottom:10px;margin-bottom:14px">
+                    <div class="small muted">
+                        订单号：<span th:text="${o.orderNo}">CT2026</span>
+                        · <span th:text="${#temporals.format(o.createTime, 'yyyy-MM-dd HH:mm')}">时间</span>
+                    </div>
+                    <span class="badge" th:classappend="${o.statusClass}" th:text="${o.statusText}">状态</span>
+                </div>
+
+                <div style="display:flex;gap:14px;align-items:center">
+                    <img th:src="${o.itemCover != null ? o.itemCover : '/images/demo/placeholder.svg'}"
+                         alt="" style="width:78px;height:78px;border-radius:8px;object-fit:cover">
+                    <div style="flex:1;min-width:0">
+                        <a th:href="@{'/item/detail/' + ${o.itemId}}" th:text="${o.itemTitle}"
+                           style="font-weight:500;font-size:15px">物品标题</a>
+                        <div class="small muted mt-8">
+                            买家：<span th:text="${o.buyerName}">买家</span>
+                            · 卖家：<span th:text="${o.sellerName}">卖家</span>
+                        </div>
+                        <div class="small muted" th:if="${o.remark != null and o.remark != ''}">
+                            备注：<span th:text="${o.remark}">备注</span>
+                        </div>
+                        <div class="small muted" th:if="${o.cancelReason != null}">
+                            取消原因：<span th:text="${o.cancelReason}">原因</span>
+                        </div>
+                    </div>
+                    <div style="text-align:right">
+                        <div style="color:#e5484d;font-size:20px;font-weight:700"
+                             th:text="${'￥' + #numbers.formatDecimal(o.amount, 1, 2)}">￥0.00</div>
+                        <div class="small muted" th:if="${o.payTime != null}"
+                             th:text="${'支付于 ' + #temporals.format(o.payTime, 'MM-dd HH:mm')}">支付时间</div>
+                    </div>
+                </div>
+
+                <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">
+                    <form th:if="${o.status == 0 and type == 'buy'}"
+                          th:action="@{'/order/pay/' + ${o.orderNo}}" method="post">
+                        <button type="submit" class="btn btn-primary btn-sm">模拟支付</button>
+                    </form>
+                    <form th:if="${o.status == 0}"
+                          th:action="@{'/order/cancel/' + ${o.orderNo}}" method="post"
+                          data-confirm="确定取消该订单吗？物品将重新上架">
+                        <input type="hidden" name="from" th:value="${type}">
+                        <input type="hidden" name="reason" value="用户主动取消">
+                        <button type="submit" class="btn btn-sm">取消订单</button>
+                    </form>
+                    <form th:if="${o.status == 1 and type == 'buy'}"
+                          th:action="@{'/order/finish/' + ${o.orderNo}}" method="post"
+                          data-confirm="确认已当面收到物品并完成交易？">
+                        <input type="hidden" name="from" th:value="${type}">
+                        <button type="submit" class="btn btn-primary btn-sm">确认收货</button>
+                    </form>
+                    <a class="btn btn-sm btn-ghost" th:href="@{'/item/detail/' + ${o.itemId}}">查看物品</a>
+                </div>
+            </div>
+
+            <div class="empty" th:if="${#lists.isEmpty(page.records)}">
+                <div class="icon">🧾</div>
+                <div th:text="${type == 'buy'} ? '你还没有买入过物品' : '你还没有卖出过物品'">暂无订单</div>
+                <a class="btn btn-primary btn-sm mt-16" th:href="@{/item/list}">去逛逛</a>
+            </div>
+
+            <div th:replace="~{fragments/common :: pagination(${page}, ${urlPrefix})}"></div>
+        </section>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/common :: footer}"></footer>
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title th:text="${item.title} + ' · ' + ${platformName != null ? platformName : '校园闲置集市'}">闲置详情 · 校园闲置集市</title>
+    <th:block th:replace="~{fragments/common :: head}"></th:block>
+</head>
+<body>
+
+<header th:replace="~{fragments/common :: nav('list')}"></header>
+
+<div th:replace="~{fragments/common :: alerts}"></div>
+
+<main class="container">
+
+    <p class="small muted mt-16">
+        <a th:href="@{/}">首页</a> /
+        <a th:href="@{/item/list(categoryId=${item.categoryId})}" th:text="${item.categoryName}">分类</a> /
+        <span th:text="${item.title}">物品标题</span>
+    </p>
+
+    <div class="detail-layout">
+
+        <!-- 图片画廊 -->
+        <section>
+            <div class="gallery-main">
+                <img id="mainImage"
+                     th:src="${item.coverImg != null ? item.coverImg : '/images/demo/placeholder.svg'}"
+                     th:alt="${item.title}">
+            </div>
+            <div class="gallery-thumbs" th:if="${not #lists.isEmpty(images)}">
+                <button type="button" th:each="img, st : ${images}"
+                        th:classappend="${st.index == 0} ? 'active'"
+                        th:attr="data-src=${img.url}">
+                    <img th:src="${img.url}" alt="物品图片">
+                </button>
+            </div>
+        </section>
+
+        <!-- 物品信息 -->
+        <section>
+            <h1 class="detail-title" th:text="${item.title}">物品标题</h1>
+
+            <div class="price-panel">
+                <span class="price"><small>￥</small><span
+                        th:text="${#numbers.formatDecimal(item.price, 1, 2)}">0.00</span></span>
+                <span class="origin" th:if="${item.originalPrice != null}"
+                      th:text="${'原价 ￥' + #numbers.formatDecimal(item.originalPrice, 1, 2)}">原价</span>
+                <span class="badge" th:classappend="${item.statusClass}"
+                      th:text="${item.statusText}" style="margin-left:10px">在售</span>
+            </div>
+
+            <div class="attr-list">
+                <div><span class="k">成色</span><span th:text="${item.conditionLevel}">成色</span></div>
+                <div><span class="k">分类</span><span th:text="${item.categoryName}">分类</span></div>
+                <div><span class="k">交易地点</span><span th:text="${item.tradePlace}">地点</span></div>
+                <div><span class="k">发布时间</span><span
+                        th:text="${#temporals.format(item.createTime, 'yyyy-MM-dd HH:mm')}">时间</span></div>
+                <div><span class="k">浏览</span><span th:text="${item.viewCount + ' 次'}">0 次</span>
+                    <span class="muted" th:text="${'· 留言 ' + item.messageCount + ' 条'}">留言</span></div>
+            </div>
+
+            <div class="seller-box">
+                <img th:src="${item.sellerAvatar != null ? item.sellerAvatar : '/images/avatar/default.svg'}"
+                     alt="卖家头像">
+                <div>
+                    <div>
+                        <strong th:text="${item.sellerName}">卖家</strong>
+                        <span class="badge badge-orange" th:if="${item.sellerRole == 'SELLER'}">认证卖家</span>
+                    </div>
+                    <div class="small muted">校园实名认证 · 当面交易更放心</div>
+                </div>
+            </div>
+
+            <div class="detail-actions">
+                <a class="btn btn-primary" th:if="${canOrder}"
+                   th:href="@{'/order/confirm/' + ${item.id}}">立即下单</a>
+                <a class="btn" href="#messages">留言咨询</a>
+                <button type="button" class="btn" id="favBtn" th:if="${sessionUser != null}"
+                        th:attr="data-id=${item.id},data-on=${favorite}"
+                        th:text="${favorite} ? '★ 已收藏' : '☆ 收藏'">☆ 收藏</button>
+
+                <th:block th:if="${isOwner}">
+                    <a class="btn" th:href="@{'/item/edit/' + ${item.id}}">编辑</a>
+                    <form th:action="@{'/item/offline/' + ${item.id}}" method="post"
+                          th:if="${item.status == 1}" data-confirm="确定要下架该物品吗？" style="display:inline">
+                        <button type="submit" class="btn">下架</button>
+                    </form>
+                    <form th:action="@{'/item/delete/' + ${item.id}}" method="post"
+                          data-confirm="删除后不可恢复，确定删除吗？" style="display:inline">
+                        <button type="submit" class="btn btn-danger">删除</button>
+                    </form>
+                </th:block>
+            </div>
+
+            <div class="alert alert-warn mt-16" th:if="${item.status == 4}">
+                该物品未通过审核：<span th:text="${item.auditRemark}">原因</span>
+            </div>
+            <div class="alert alert-warn mt-16" th:if="${item.status == 0}">
+                该物品正在等待管理员审核，审核通过后才会出现在列表中。
+            </div>
+        </section>
+    </div>
+
+    <!-- 物品描述 -->
+    <section class="card desc-card">
+        <h3>物品描述</h3>
+        <div class="desc-body" th:text="${item.description}">描述内容</div>
+    </section>
+
+    <!-- 留言咨询 -->
+    <section class="card desc-card" id="messages">
+        <h3 th:text="${'留言咨询（' + item.messageCount + '）'}">留言咨询</h3>
+
+        <div class="msg-list" th:if="${not #lists.isEmpty(messages)}">
+            <div class="msg-item" th:each="m : ${messages}">
+                <img th:src="${m.avatar != null ? m.avatar : '/images/avatar/default.svg'}" alt="头像">
+                <div class="msg-main">
+                    <div class="msg-head">
+                        <strong th:text="${m.nickname}">用户</strong>
+                        <span class="badge badge-orange" th:if="${m.seller}">卖家</span>
+                        <span th:text="${#temporals.format(m.createTime, 'MM-dd HH:mm')}">时间</span>
+                        <span class="reply-link" th:attr="data-id=${m.id}, data-name=${m.nickname}">回复</span>
+                    </div>
+                    <div class="msg-content" th:text="${m.content}">留言内容</div>
+
+                    <div class="msg-replies" th:if="${not #lists.isEmpty(m.replies)}">
+                        <div class="msg-item" th:each="r : ${m.replies}">
+                            <img th:src="${r.avatar != null ? r.avatar : '/images/avatar/default.svg'}"
+                                 alt="头像">
+                            <div class="msg-main">
+                                <div class="msg-head">
+                                    <strong th:text="${r.nickname}">用户</strong>
+                                    <span class="badge badge-orange" th:if="${r.seller}">卖家</span>
+                                    <span th:text="${#temporals.format(r.createTime, 'MM-dd HH:mm')}">时间</span>
+                                </div>
+                                <div class="msg-content" th:text="${r.content}">回复内容</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <p class="muted" th:if="${#lists.isEmpty(messages)}">还没有人留言，来问问卖家吧～</p>
+
+        <!-- 留言表单 -->
+        <div th:if="${sessionUser != null}">
+            <form class="msg-form" th:action="@{/message/add}" method="post">
+                <input type="hidden" name="itemId" th:value="${item.id}">
+                <input type="hidden" name="parentId" id="parentId" value="">
+                <div class="form-row">
+                    <textarea class="form-control" name="content" id="msgContent" maxlength="300"
+                              placeholder="想问点什么？例如：还在吗？可以便宜点吗？" required></textarea>
+                    <div class="form-tip" id="replyTip" style="display:none">
+                        正在回复 <strong id="replyName"></strong>
+                        <a href="javascript:;" id="cancelReply">取消</a>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary">发布留言</button>
+            </form>
+        </div>
+        <div class="alert alert-info mt-16" th:if="${sessionUser == null}">
+            登录后即可留言咨询，<a th:href="@{/auth/login}">立即登录</a>
+        </div>
+    </section>
+
+</main>
+
+<footer th:replace="~{fragments/common :: footer}"></footer>
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

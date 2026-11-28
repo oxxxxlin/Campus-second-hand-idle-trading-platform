@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title th:text="${platformName != null ? '全部闲置 · ' + platformName : '全部闲置 · 校园闲置集市'}">全部闲置 · 校园闲置集市</title>
+    <th:block th:replace="~{fragments/common :: head}"></th:block>
+</head>
+<body>
+
+<header th:replace="~{fragments/common :: nav('list')}"></header>
+
+<div th:replace="~{fragments/common :: alerts}"></div>
+
+<main class="container">
+    <div class="list-layout" style="margin-top:22px">
+
+        <!-- 左侧筛选 -->
+        <aside class="filter-card">
+            <div class="filter-group">
+                <div class="filter-title">物品分类</div>
+                <ul class="filter-list">
+                    <li>
+                        <a th:href="@{/item/list(keyword=${query.keyword}, sort=${query.sort})}"
+                           th:classappend="${query.categoryId == null} ? 'active'">全部分类</a>
+                    </li>
+                    <li th:each="c : ${categories}">
+                        <a th:href="@{/item/list(categoryId=${c.id}, keyword=${query.keyword}, sort=${query.sort})}"
+                           th:classappend="${query.categoryId != null and query.categoryId == c.id} ? 'active'">
+                            <span th:text="${c.icon}">📦</span>
+                            <span th:text="${c.name}">分类</span>
+                            <span class="small muted" th:text="${'(' + c.itemCount + ')'}">(0)</span>
+                        </a>
+                    </li>
+                </ul>
+            </div>
+
+            <div class="filter-group">
+                <div class="filter-title">价格区间</div>
+                <form th:action="@{/item/list}" method="get">
+                    <input type="hidden" name="keyword" th:value="${query.keyword}">
+                    <input type="hidden" name="categoryId" th:value="${query.categoryId}">
+                    <input type="hidden" name="sort" th:value="${query.sort}">
+                    <div class="price-range">
+                        <input type="number" name="minPrice" step="0.01" min="0" placeholder="最低价"
+                               th:value="${query.minPrice}">
+                        <span class="muted">-</span>
+                        <input type="number" name="maxPrice" step="0.01" min="0" placeholder="最高价"
+                               th:value="${query.maxPrice}">
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-sm btn-block mt-8">确定</button>
+                </form>
+            </div>
+
+            <div class="filter-group">
+                <a class="btn btn-ghost btn-sm btn-block" th:href="@{/item/list}">清空筛选条件</a>
+            </div>
+        </aside>
+
+        <!-- 右侧列表 -->
+        <section>
+            <div class="sort-bar">
+                <a th:href="@{/item/list(keyword=${query.keyword}, categoryId=${query.categoryId}, minPrice=${query.minPrice}, maxPrice=${query.maxPrice}, sort='new')}"
+                   th:classappend="${query.sort == 'new' or query.sort == null or query.sort == ''} ? 'active'">最新发布</a>
+                <a th:href="@{/item/list(keyword=${query.keyword}, categoryId=${query.categoryId}, minPrice=${query.minPrice}, maxPrice=${query.maxPrice}, sort='hot')}"
+                   th:classappend="${query.sort == 'hot'} ? 'active'">最多浏览</a>
+                <a th:href="@{/item/list(keyword=${query.keyword}, categoryId=${query.categoryId}, minPrice=${query.minPrice}, maxPrice=${query.maxPrice}, sort='priceAsc')}"
+                   th:classappend="${query.sort == 'priceAsc'} ? 'active'">价格从低到高</a>
+                <a th:href="@{/item/list(keyword=${query.keyword}, categoryId=${query.categoryId}, minPrice=${query.minPrice}, maxPrice=${query.maxPrice}, sort='priceDesc')}"
+                   th:classappend="${query.sort == 'priceDesc'} ? 'active'">价格从高到低</a>
+                <span class="count" th:text="${'共 ' + page.total + ' 件闲置'}">共 0 件</span>
+            </div>
+
+            <div class="alert alert-info" th:if="${query.keyword != null and query.keyword != ''}">
+                搜索关键词：<strong th:text="${query.keyword}">关键词</strong>
+                ，共找到 <span th:text="${page.total}">0</span> 件相关闲置
+            </div>
+
+            <div class="item-grid" th:if="${not #lists.isEmpty(page.records)}">
+                <th:block th:each="item : ${page.records}">
+                    <div th:replace="~{fragments/item :: card(${item})}"></div>
+                </th:block>
+            </div>
+
+            <div class="empty" th:if="${#lists.isEmpty(page.records)}">
+                <div class="icon">🔍</div>
+                <div>没有找到符合条件的闲置物品</div>
+                <p class="small mt-8">换个关键词或放宽价格区间试试</p>
+                <a class="btn btn-primary btn-sm mt-16" th:href="@{/item/list}">看看全部闲置</a>
+            </div>
+
+            <div th:replace="~{fragments/common :: pagination(${page}, ${urlPrefix})}"></div>
+        </section>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/common :: footer}"></footer>
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

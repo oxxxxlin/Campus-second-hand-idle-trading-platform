@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title th:text="${platformName != null ? '无权访问 · ' + platformName : '无权访问 · 校园闲置集市'}">无权访问 · 校园闲置集市</title>
+    <th:block th:replace="~{fragments/common :: head}"></th:block>
+</head>
+<body>
+
+<header th:replace="~{fragments/common :: nav('')}"></header>
+
+<div class="auth-wrap">
+    <div class="auth-card" style="text-align:center">
+        <div style="font-size:56px;line-height:1">🔒</div>
+        <h2 class="mt-16">403 无权访问</h2>
+        <p class="sub">该页面仅限管理员访问，请使用管理员账号登录后重试</p>
+        <div class="mt-16">
+            <a class="btn btn-primary" th:href="@{/}">返回首页</a>
+            <a class="btn" th:href="@{/auth/login}">切换账号登录</a>
+        </div>
+    </div>
+</div>
+
+<footer th:replace="~{fragments/common :: footer}"></footer>
+</body>
+</html>

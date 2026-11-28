@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title th:text="${(editing ? '编辑闲置' : '发布闲置')} + ' · ' + ${platformName != null ? platformName : '校园闲置集市'}">发布闲置 · 校园闲置集市</title>
+    <th:block th:replace="~{fragments/common :: head}"></th:block>
+</head>
+<body>
+
+<header th:replace="~{fragments/common :: nav('publish')}"></header>
+
+<div th:replace="~{fragments/common :: alerts}"></div>
+
+<main class="container">
+    <div class="card card-pad" style="max-width:780px;margin:24px auto">
+
+        <div class="section-head">
+            <h2 th:text="${editing} ? '编辑闲置物品' : '发布闲置物品'">发布闲置物品</h2>
+            <span class="muted small">带 <span style="color:#e5484d">*</span> 为必填项</span>
+        </div>
+        </div>
+
+        <form th:action="@{${editing ? '/item/edit' : '/item/publish'}}" th:object="${itemForm}"
+              method="post" enctype="multipart/form-data">
+        <div class="alert alert-error" style="margin-bottom:16px" th:if="${#fields.hasGlobalErrors()}">
+            <div th:each="err : ${#fields.globalErrors()}" th:text="${err}">错误信息</div>
+            <input type="hidden" th:field="*{id}">
+
+            <div class="form-row">
+                <label class="form-label">物品标题 <span class="req">*</span></label>
+                <input type="text" class="form-control" th:field="*{title}" maxlength="50"
+                       placeholder="例如：《数据结构》教材 九成新">
+                <div class="form-error" th:if="${#fields.hasErrors('title')}" th:errors="*{title}"></div>
+            </div>
+
+            <div class="form-grid-2">
+                <div class="form-row">
+                    <label class="form-label">物品分类 <span class="req">*</span></label>
+                    <select class="form-control" th:field="*{categoryId}">
+                        <option value="">请选择分类</option>
+                        <option th:each="c : ${categories}" th:value="${c.id}"
+                                th:text="${c.icon + ' ' + c.name}">分类</option>
+                    </select>
+                    <div class="form-error" th:if="${#fields.hasErrors('categoryId')}"
+                         th:errors="*{categoryId}"></div>
+                </div>
+                <div class="form-row">
+                    <label class="form-label">成色 <span class="req">*</span></label>
+                    <select class="form-control" th:field="*{conditionLevel}">
+                        <option value="">请选择成色</option>
+                        <option th:each="c : ${conditions}" th:value="${c}" th:text="${c}">成色</option>
+                    </select>
+                    <div class="form-error" th:if="${#fields.hasErrors('conditionLevel')}"
+                         th:errors="*{conditionLevel}"></div>
+                </div>
+            </div>
+
+            <div class="form-grid-2">
+                <div class="form-row">
+                    <label class="form-label">出售价格（元） <span class="req">*</span></label>
+                    <input type="number" class="form-control" th:field="*{price}" step="0.01" min="0.01"
+                           placeholder="0.00">
+                    <div class="form-error" th:if="${#fields.hasErrors('price')}" th:errors="*{price}"></div>
+                </div>
+                <div class="form-row">
+                    <label class="form-label">原价（元，选填）</label>
+                    <input type="number" class="form-control" th:field="*{originalPrice}" step="0.01"
+                           min="0" placeholder="填写后页面会显示折扣对比">
+                    <div class="form-error" th:if="${#fields.hasErrors('originalPrice')}"
+                         th:errors="*{originalPrice}"></div>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <label class="form-label">交易地点 <span class="req">*</span></label>
+                <input type="text" class="form-control" th:field="*{tradePlace}" maxlength="60"
+                       placeholder="例如：图书馆一楼大厅 / 6 号宿舍楼下">
+                <div class="form-error" th:if="${#fields.hasErrors('tradePlace')}"
+                     th:errors="*{tradePlace}"></div>
+            </div>
+
+            <div class="form-row">
+                <label class="form-label">物品描述 <span class="req">*</span></label>
+                <textarea class="form-control" th:field="*{description}" maxlength="800"
+                          placeholder="介绍一下购买时间、使用情况、有无瑕疵、配件是否齐全等，描述越详细越容易成交"></textarea>
+                <div class="form-error" th:if="${#fields.hasErrors('description')}"
+                     th:errors="*{description}"></div>
+            </div>
+
+            <!-- 多图上传 -->
+            <div class="form-row">
+                <label class="form-label">物品图片（可多选，第一张作为封面，单张不超过 5MB）</label>
+                <input type="file" class="form-control" name="files" id="fileInput" accept="image/*" multiple
+                       style="padding-top:9px">
+                <div class="form-tip">支持 jpg / png / gif / webp 格式，最多上传 6 张</div>
+                <div id="previewBox" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"></div>
+            </div>
+
+            <div class="form-row" th:if="${editing and images != null and not #lists.isEmpty(images)}">
+                <label class="form-label">已上传图片</label>
+                <div style="display:flex;gap:8px;flex-wrap:wrap">
+                    <img th:each="img : ${images}" th:src="${img.url}" alt="已上传图片"
+                         style="width:74px;height:74px;object-fit:cover;border-radius:8px;border:1px solid #e9ebf0">
+                </div>
+                <div class="form-tip">重新上传图片会追加到图库中，封面仍以第一张为准</div>
+            </div>
+
+            <div style="display:flex;gap:10px;margin-top:8px">
+                <button type="submit" class="btn btn-primary"
+                        th:text="${editing} ? '保存修改' : '提交发布'">提交发布</button>
+                <a class="btn" th:href="@{/user/items}">返回我的发布</a>
+            </div>
+            <div class="form-tip mt-8">提交后需管理员审核，审核结果会通过邮件通知你（可在个人中心修改邮箱）</div>
+        </form>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/common :: footer}"></footer>
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title th:text="${platformName != null ? '注册 · ' + platformName : '注册 · 校园闲置集市'}">注册 · 校园闲置集市</title>
+    <th:block th:replace="~{fragments/common :: head}"></th:block>
+</head>
+<body>
+
+<header th:replace="~{fragments/common :: nav('')}"></header>
+
+<div class="auth-wrap">
+    <div class="auth-card">
+        <h2>加入校园闲置集市</h2>
+        <p class="sub">用校园邮箱注册，交易通知会发送到你的邮箱</p>
+        </div>
+
+        <form th:action="@{/auth/register}" th:object="${form}" method="post">
+        <div class="alert alert-error" style="margin-bottom:16px" th:if="${#fields.hasGlobalErrors()}">
+            <div th:each="err : ${#fields.globalErrors()}" th:text="${err}">错误</div>
+            <div class="form-row">
+                <label class="form-label">用户名 <span class="req">*</span></label>
+                <input type="text" class="form-control" th:field="*{username}"
+                       placeholder="字母开头，4-16 位字母数字下划线">
+                <div class="form-error" th:if="${#fields.hasErrors('username')}" th:errors="*{username}"></div>
+            </div>
+            <div class="form-row">
+                <label class="form-label">昵称 <span class="req">*</span></label>
+                <input type="text" class="form-control" th:field="*{nickname}" placeholder="同学们怎么称呼你">
+                <div class="form-error" th:if="${#fields.hasErrors('nickname')}" th:errors="*{nickname}"></div>
+            </div>
+            <div class="form-row">
+                <label class="form-label">邮箱 <span class="req">*</span></label>
+                <input type="email" class="form-control" th:field="*{email}" placeholder="用于接收留言与审核通知">
+                <div class="form-error" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></div>
+            </div>
+            <div class="form-row">
+                <label class="form-label">手机号（选填）</label>
+                <input type="text" class="form-control" th:field="*{phone}" placeholder="方便交易时联系">
+                <div class="form-error" th:if="${#fields.hasErrors('phone')}" th:errors="*{phone}"></div>
+            </div>
+            <div class="form-row">
+                <label class="form-label">密码 <span class="req">*</span></label>
+                <input type="password" class="form-control" th:field="*{password}" placeholder="6-20 位">
+                <div class="form-error" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></div>
+            </div>
+            <div class="form-row">
+                <label class="form-label">确认密码 <span class="req">*</span></label>
+                <input type="password" class="form-control" th:field="*{confirmPassword}"
+                       placeholder="请再次输入密码">
+                <div class="form-error" th:if="${#fields.hasErrors('confirmPassword')}"
+                     th:errors="*{confirmPassword}"></div>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">注册</button>
+        </form>
+
+        <div class="auth-footer">
+            已有账号？<a th:href="@{/auth/login}">直接登录</a>
+        </div>
+    </div>
+</div>
+
+<footer th:replace="~{fragments/common :: footer}"></footer>
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

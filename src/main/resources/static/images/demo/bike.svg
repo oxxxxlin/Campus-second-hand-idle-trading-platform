@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#d6eadf"/>
+      <stop offset="1" stop-color="#79b596"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#g)"/>
+  <circle cx="640" cy="120" r="150" fill="#ffffff" opacity="0.18"/>
+  <circle cx="120" cy="520" r="110" fill="#ffffff" opacity="0.14"/>
+  <text x="400" y="300" font-size="190" text-anchor="middle" dominant-baseline="middle">🚲</text>
+  <text x="400" y="470" font-size="32" text-anchor="middle" fill="#4a4f5a" font-family="Microsoft YaHei, sans-serif" opacity="0.55">代步工具</text>
+</svg>

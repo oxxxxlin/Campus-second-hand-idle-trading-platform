@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title th:text="${platformName != null ? '我的发布 · ' + platformName : '我的发布 · 校园闲置集市'}">我的发布 · 校园闲置集市</title>
+    <th:block th:replace="~{fragments/common :: head}"></th:block>
+</head>
+<body>
+
+<header th:replace="~{fragments/common :: nav('')}"></header>
+
+<div th:replace="~{fragments/common :: alerts}"></div>
+
+<main class="container">
+    <div class="center-layout">
+
+        <aside class="side-menu">
+            <a th:href="@{/user/center}">👤 个人资料</a>
+            <a th:href="@{/user/items}" class="active">📦 我的发布</a>
+            <a th:href="@{/user/orders(type='buy')}">🛒 我买到的</a>
+            <a th:href="@{/user/orders(type='sell')}">💰 我卖出的</a>
+            <a th:href="@{/user/favorites}">⭐ 我的收藏</a>
+            <a th:href="@{/user/history}">🕘 最近浏览</a>
+            <a th:href="@{/item/publish}">➕ 发布闲置</a>
+        </aside>
+
+        <section>
+            <div class="section-head">
+                <h2 style="font-size:18px">我的发布</h2>
+                <a class="btn btn-primary btn-sm" th:href="@{/item/publish}">+ 发布新闲置</a>
+            </div>
+
+            <div class="table-wrap" th:if="${not #lists.isEmpty(page.records)}">
+                <table class="table">
+                    <thead>
+                    <tr>
+                        <th>物品</th>
+                        <th>价格</th>
+                        <th>状态</th>
+                        <th>浏览</th>
+                        <th>发布时间</th>
+                        <th style="width:220px">操作</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="item : ${page.records}">
+                        <td>
+                            <div style="display:flex;align-items:center;gap:10px">
+                                <img class="thumb"
+                                     th:src="${item.coverImg != null ? item.coverImg : '/images/demo/placeholder.svg'}"
+                                     alt="">
+                                <div>
+                                    <a th:href="@{'/item/detail/' + ${item.id}}" th:text="${item.title}"
+                                       style="font-weight:500">标题</a>
+                                    <div class="small muted" th:text="${item.categoryName}">分类</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td style="color:#e5484d;font-weight:600"
+                            th:text="${'￥' + #numbers.formatDecimal(item.price, 1, 2)}">￥0.00</td>
+                        <td>
+                            <span class="badge" th:classappend="${item.statusClass}"
+                                  th:text="${item.statusText}">状态</span>
+                            <div class="small muted" th:if="${item.auditRemark != null}"
+                                 th:text="${item.auditRemark}">审核意见</div>
+                        </td>
+                        <td th:text="${item.viewCount}">0</td>
+                        <td class="small muted"
+                            th:text="${#temporals.format(item.createTime, 'yyyy-MM-dd HH:mm')}">时间</td>
+                        <td>
+                            <a class="btn btn-sm" th:href="@{'/item/edit/' + ${item.id}}">编辑</a>
+                            <form th:action="@{'/item/offline/' + ${item.id}}" method="post"
+                                  style="display:inline" data-confirm="确定下架该物品吗？"
+                                  th:if="${item.status == 1}">
+                                <button type="submit" class="btn btn-sm">下架</button>
+                            </form>
+                            <form th:action="@{'/item/rePublish/' + ${item.id}}" method="post"
+                                  style="display:inline" th:if="${item.status == 2 or item.status == 4}">
+                                <button type="submit" class="btn btn-sm">重新上架</button>
+                            </form>
+                            <form th:action="@{'/item/delete/' + ${item.id}}" method="post"
+                                  style="display:inline" data-confirm="删除后不可恢复，确定删除吗？"
+                                  th:if="${item.status != 3}">
+                                <button type="submit" class="btn btn-sm btn-danger">删除</button>
+                            </form>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="empty" th:if="${#lists.isEmpty(page.records)}">
+                <div class="icon">📦</div>
+                <div>你还没有发布过闲置物品</div>
+                <a class="btn btn-primary btn-sm mt-16" th:href="@{/item/publish}">发布第一件闲置</a>
+            </div>
+
+            <div th:replace="~{fragments/common :: pagination(${page}, ${urlPrefix})}"></div>
+        </section>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/common :: footer}"></footer>
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

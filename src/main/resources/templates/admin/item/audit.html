@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title th:text="${platformName != null ? '物品审核 · ' + platformName : '物品审核 · 校园闲置集市'}">物品审核 · 校园闲置集市</title>
+    <th:block th:replace="~{fragments/common :: head}"></th:block>
+</head>
+<body>
+
+<div class="admin-shell">
+    <aside th:replace="~{fragments/admin :: sidebar('audit')}"></aside>
+
+    <main class="admin-main">
+        <div th:replace="~{fragments/admin :: pageHead('物品审核', '后台 / 内容管理 / 物品审核')}"></div>
+
+        <div class="alert alert-success" th:if="${msg != null}" th:text="${msg}"></div>
+        <div class="alert alert-error" th:if="${errorMsg != null}" th:text="${errorMsg}"></div>
+
+        <div class="alert alert-info">
+            待审核物品需人工确认内容合规；驳回时填写的原因将随邮件发送给发布者。
+        </div>
+
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                <tr>
+                    <th>物品</th>
+                    <th>分类</th>
+                    <th>价格</th>
+                    <th>发布者</th>
+                    <th>发布时间</th>
+                    <th style="width:320px">审核操作</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="item : ${page.records}">
+                    <td>
+                        <div style="display:flex;gap:10px;align-items:center">
+                            <img class="thumb"
+                                 th:src="${item.coverImg != null ? item.coverImg : '/images/demo/placeholder.svg'}"
+                                 alt="">
+                            <div style="max-width:280px">
+                                <a th:href="@{'/item/detail/' + ${item.id}}" target="_blank"
+                                   th:text="${item.title}" style="font-weight:500">标题</a>
+                                <div class="small muted" th:text="${#strings.abbreviate(item.description, 42)}">
+                                    描述
+                                </div>
+                            </div>
+                        </div>
+                    </td>
+                    <td th:text="${item.categoryName}">分类</td>
+                    <td th:text="${'￥' + #numbers.formatDecimal(item.price, 1, 2)}">￥0.00</td>
+                    <td th:text="${item.sellerName}">卖家</td>
+                    <td class="small muted"
+                        th:text="${#temporals.format(item.createTime, 'MM-dd HH:mm')}">时间</td>
+                    <td>
+                        <form th:action="@{'/admin/item/audit/' + ${item.id}}" method="post"
+                              style="display:flex;gap:6px;align-items:center">
+                            <input type="hidden" name="pass" value="true">
+                            <button type="submit" class="btn btn-primary btn-sm">通过</button>
+                        </form>
+                        <form th:action="@{'/admin/item/audit/' + ${item.id}}" method="post"
+                              style="display:flex;gap:6px;align-items:center;margin-top:6px">
+                            <input type="hidden" name="pass" value="false">
+                            <input type="text" name="remark" class="form-control" placeholder="驳回原因"
+                                   style="height:30px;font-size:12px;max-width:150px">
+                            <button type="submit" class="btn btn-danger btn-sm"
+                                    data-confirm="确定驳回该物品吗？">驳回</button>
+                        </form>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(page.records)}">
+                    <td colspan="6" class="muted" style="text-align:center;padding:50px">
+                        🎉 当前没有待审核的物品
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div th:replace="~{fragments/common :: pagination(${page}, ${urlPrefix})}"></div>
+    </main>
+</div>
+
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

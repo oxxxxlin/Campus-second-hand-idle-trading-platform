@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title th:text="${platformName != null ? '个人中心 · ' + platformName : '个人中心 · 校园闲置集市'}">个人中心 · 校园闲置集市</title>
+    <th:block th:replace="~{fragments/common :: head}"></th:block>
+</head>
+<body>
+
+<header th:replace="~{fragments/common :: nav('')}"></header>
+
+<div th:replace="~{fragments/common :: alerts}"></div>
+
+<main class="container">
+    <div class="center-layout">
+
+        <aside class="side-menu">
+            <a th:href="@{/user/center}" class="active">👤 个人资料</a>
+            <a th:href="@{/user/items}">📦 我的发布</a>
+            <a th:href="@{/user/orders(type='buy')}">🛒 我买到的</a>
+            <a th:href="@{/user/orders(type='sell')}">💰 我卖出的</a>
+            <a th:href="@{/user/favorites}">⭐ 我的收藏</a>
+            <a th:href="@{/user/history}">🕘 最近浏览</a>
+            <a th:href="@{/item/publish}">➕ 发布闲置</a>
+        </aside>
+
+        <section>
+            <div class="card card-pad">
+                <div class="profile-head">
+                    <img th:src="${user.avatar != null ? user.avatar : '/images/avatar/default.svg'}"
+                         alt="头像">
+                    <div style="flex:1">
+                        <div style="font-size:18px;font-weight:600">
+                            <span th:text="${user.nickname}">昵称</span>
+                            <span class="badge badge-orange" th:if="${user.role == 'SELLER'}">认证卖家</span>
+                            <span class="badge badge-blue" th:if="${user.role == 'ADMIN'}">管理员</span>
+                        </div>
+                        <div class="small muted">
+                            账号：<span th:text="${user.username}">用户名</span>
+                            · 信用分 <span th:text="${user.creditScore}">100</span>
+                            · 累计成交 <span th:text="${user.soldCount}">0</span> 笔
+                        </div>
+                    </div>
+                    <form th:action="@{/user/avatar}" method="post" enctype="multipart/form-data"
+                          style="display:flex;gap:8px;align-items:center">
+                        <input type="file" name="file" accept="image/*" required
+                               style="font-size:12px;max-width:180px">
+                        <button type="submit" class="btn btn-sm">更换头像</button>
+                    </form>
+                </div>
+
+                <div class="stat-cards" style="grid-template-columns:repeat(4,1fr);margin-bottom:24px">
+                    <div class="stat-card" style="box-shadow:none">
+                        <div class="label">我的发布</div>
+                        <div class="value" th:text="${itemCount}">0</div>
+                    </div>
+                    <div class="stat-card" style="box-shadow:none">
+                        <div class="label">在售中</div>
+                        <div class="value" th:text="${onSaleCount}">0</div>
+                    </div>
+                    <div class="stat-card" style="box-shadow:none">
+                        <div class="label">我买到的</div>
+                        <div class="value" th:text="${buyCount}">0</div>
+                    </div>
+                    <div class="stat-card" style="box-shadow:none">
+                        <div class="label">我卖出的</div>
+                        <div class="value" th:text="${sellCount}">0</div>
+                    </div>
+                </div>
+
+                <!-- 基本资料 -->
+                <h3 style="font-size:16px;margin-bottom:16px">基本资料</h3>
+                <form th:action="@{/user/profile}" th:object="${profileForm}" method="post"
+                      style="max-width:520px">
+                    <div class="form-row">
+                        <label class="form-label">昵称</label>
+                        <input type="text" class="form-control" th:field="*{nickname}">
+                        <div class="form-error" th:if="${#fields.hasErrors('nickname')}"
+                             th:errors="*{nickname}"></div>
+                    </div>
+                    <div class="form-row">
+                        <label class="form-label">邮箱（留言、审核、订单通知都会发到这里）</label>
+                        <input type="email" class="form-control" th:field="*{email}">
+                        <div class="form-error" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></div>
+                    </div>
+                    <div class="form-row">
+                        <label class="form-label">手机号</label>
+                        <input type="text" class="form-control" th:field="*{phone}">
+                        <div class="form-error" th:if="${#fields.hasErrors('phone')}" th:errors="*{phone}"></div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">保存修改</button>
+                </form>
+            </div>
+
+            <!-- 修改密码 -->
+            <div class="card card-pad mt-16">
+                <h3 style="font-size:16px;margin-bottom:16px">修改密码</h3>
+                <form th:action="@{/user/password}" th:object="${passwordForm}" method="post"
+                      style="max-width:520px">
+                    <div class="form-row">
+                        <label class="form-label">原密码</label>
+                        <input type="password" class="form-control" th:field="*{oldPassword}">
+                        <div class="form-error" th:if="${#fields.hasErrors('oldPassword')}"
+                             th:errors="*{oldPassword}"></div>
+                    </div>
+                    <div class="form-row">
+                        <label class="form-label">新密码</label>
+                        <input type="password" class="form-control" th:field="*{newPassword}"
+                               placeholder="6-20 位">
+                        <div class="form-error" th:if="${#fields.hasErrors('newPassword')}"
+                             th:errors="*{newPassword}"></div>
+                    </div>
+                    <div class="form-row">
+                        <label class="form-label">确认新密码</label>
+                        <input type="password" class="form-control" th:field="*{confirmPassword}">
+                        <div class="form-error" th:if="${#fields.hasErrors('confirmPassword')}"
+                             th:errors="*{confirmPassword}"></div>
+                    </div>
+                    <button type="submit" class="btn">更新密码</button>
+                </form>
+            </div>
+
+            <!-- 最近浏览（Redis 记录） -->
+            <div class="card card-pad mt-16" th:if="${not #lists.isEmpty(recentViewed)}">
+                <div class="section-head" style="margin-bottom:12px">
+                    <h3 style="font-size:16px">最近浏览</h3>
+                    <a class="more" th:href="@{/user/history}">全部记录 →</a>
+                </div>
+                <div class="item-grid">
+                    <th:block th:each="item : ${recentViewed}">
+                    <div th:replace="~{fragments/item :: card(${item})}"></div>
+                </th:block>
+                </div>
+            </div>
+        </section>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/common :: footer}"></footer>
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

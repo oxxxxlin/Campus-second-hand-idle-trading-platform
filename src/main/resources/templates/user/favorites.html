@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title th:text="${platformName != null ? '我的收藏 · ' + platformName : '我的收藏 · 校园闲置集市'}">我的收藏 · 校园闲置集市</title>
+    <th:block th:replace="~{fragments/common :: head}"></th:block>
+</head>
+<body>
+
+<header th:replace="~{fragments/common :: nav('')}"></header>
+
+<div th:replace="~{fragments/common :: alerts}"></div>
+
+<main class="container">
+    <div class="center-layout">
+
+        <aside class="side-menu">
+            <a th:href="@{/user/center}">👤 个人资料</a>
+            <a th:href="@{/user/items}">📦 我的发布</a>
+            <a th:href="@{/user/orders(type='buy')}">🛒 我买到的</a>
+            <a th:href="@{/user/orders(type='sell')}">💰 我卖出的</a>
+            <a th:href="@{/user/favorites}" class="active">⭐ 我的收藏</a>
+            <a th:href="@{/user/history}">🕘 最近浏览</a>
+            <a th:href="@{/item/publish}">➕ 发布闲置</a>
+        </aside>
+
+        <section>
+            <div class="section-head">
+                <h2 style="font-size:18px">我的收藏</h2>
+                <span class="muted small">收藏数据存储在 Redis，按用户维度隔离，30 天自动过期</span>
+            </div>
+
+            <div class="item-grid" th:if="${not #lists.isEmpty(favoriteItems)}">
+                <th:block th:each="item : ${favoriteItems}">
+                    <div th:replace="~{fragments/item :: card(${item})}"></div>
+                </th:block>
+            </div>
+
+            <div class="empty-state" th:if="${#lists.isEmpty(favoriteItems)}">
+                <div style="font-size:40px">⭐</div>
+                <p class="muted">还没有收藏任何闲置，去 <a th:href="@{/item/list}">逛逛</a> 吧</p>
+            </div>
+        </section>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/common :: footer}"></footer>
+</body>
+</html>

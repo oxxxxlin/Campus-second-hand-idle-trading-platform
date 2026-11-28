@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title th:text="${platformName != null ? '出错了 · ' + platformName : '出错了 · 校园闲置集市'}">出错了 · 校园闲置集市</title>
+    <th:block th:replace="~{fragments/common :: head}"></th:block>
+</head>
+<body>
+
+<header th:replace="~{fragments/common :: nav('')}"></header>
+
+<div class="auth-wrap">
+    <div class="auth-card" style="text-align:center">
+        <div style="font-size:56px;line-height:1">🧰</div>
+        <h2 class="mt-16" th:text="${code != null ? code : '出错了'}">500</h2>
+        <p class="sub" th:text="${message != null ? message : '系统开小差了，请稍后再试'}">系统开小差了</p>
+        <p class="small muted" th:if="${path != null}" th:text="${'请求路径：' + path}">路径</p>
+        <div class="mt-16">
+            <a class="btn btn-primary" th:href="@{/}">返回首页</a>
+            <a class="btn" href="javascript:history.back()">返回上一页</a>
+        </div>
+    </div>
+</div>
+
+<footer th:replace="~{fragments/common :: footer}"></footer>
+</body>
+</html>

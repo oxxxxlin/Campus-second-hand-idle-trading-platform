@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title th:text="${platformName != null ? '首页 · ' + platformName : '首页 · 校园闲置集市'}">首页 · 校园闲置集市</title>
+    <th:block th:replace="~{fragments/common :: head}"></th:block>
+</head>
+<body>
+
+<header th:replace="~{fragments/common :: nav('index')}"></header>
+
+<div th:replace="~{fragments/common :: alerts}"></div>
+
+<main class="container">
+
+    <!-- 首屏 Banner -->
+    <section class="hero">
+        <h1>闲置不浪费，校园好物流转起来</h1>
+        <p>教材、数码、生活用品，一键发布、在线咨询、当面交易，宿舍楼下就能完成一次循环。</p>
+        <div class="hero-stats">
+            <div><strong th:text="${overview['onSaleCount'] != null ? overview['onSaleCount'] : 0}">0</strong><span>件在售好物</span></div>
+            <div><strong th:text="${overview['userCount'] != null ? overview['userCount'] : 0}">0</strong><span>位同学在用</span></div>
+            <div><strong th:text="${overview['orderCount'] != null ? overview['orderCount'] : 0}">0</strong><span>笔成交订单</span></div>
+        </div>
+    </section>
+
+    <!-- 分类导航 -->
+    <section class="section">
+        <div class="section-head">
+            <h2>按分类淘一淘</h2>
+            <a class="more" th:href="@{/item/list}">查看全部 →</a>
+        </div>
+        <div class="cat-grid">
+            <a class="cat-item" th:each="c : ${categories}"
+               th:href="@{/item/list(categoryId=${c.id})}">
+                <span class="icon" th:text="${c.icon}">📦</span>
+                <span class="name" th:text="${c.name}">分类</span>
+                <span class="small muted" th:text="${c.itemCount + ' 件'}">0 件</span>
+            </a>
+            <div class="cat-item" th:if="${#lists.isEmpty(categories)}">
+                <span class="icon">📦</span>
+                <span class="name">暂无分类</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- 热门闲置 -->
+    <section class="section">
+        <div class="section-head">
+            <h2>🔥 校园热门</h2>
+            <a class="more" th:href="@{/item/list(sort='hot')}">更多热门 →</a>
+        </div>
+        <div class="item-grid">
+            <th:block th:each="item : ${hotItems}">
+                <div th:replace="~{fragments/item :: card(${item})}"></div>
+            </th:block>
+        </div>
+        <div class="empty" th:if="${#lists.isEmpty(hotItems)}">
+            <div class="icon">🗃️</div>
+            <div>还没有物品上架，快去发布第一件闲置吧</div>
+        </div>
+    </section>
+
+    <!-- 最新上架 -->
+    <section class="section">
+        <div class="section-head">
+            <h2>🆕 最新上架</h2>
+            <a class="more" th:href="@{/item/list}">查看全部 →</a>
+        </div>
+        <div class="item-grid">
+            <th:block th:each="item : ${latestItems}">
+                <div th:replace="~{fragments/item :: card(${item})}"></div>
+            </th:block>
+        </div>
+        <div class="empty" th:if="${#lists.isEmpty(latestItems)}">
+            <div class="icon">🛒</div>
+            <div>暂时还没有新上架的物品</div>
+        </div>
+    </section>
+
+</main>
+
+<footer th:replace="~{fragments/common :: footer}"></footer>
+
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

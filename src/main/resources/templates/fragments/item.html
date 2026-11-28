@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+</head>
+<body>
+
+<!-- ==================== 物品卡片（首页 / 列表页 / 我的发布共用） ==================== -->
+<article th:fragment="card(item)" class="item-card">
+    <a class="item-cover" th:href="@{'/item/detail/' + ${item.id}}">
+        <img th:src="${item.coverImg != null ? item.coverImg : '/images/demo/placeholder.svg'}"
+             th:alt="${item.title}" loading="lazy">
+        <span class="badge status-tag" th:classappend="${item.statusClass}"
+              th:text="${item.statusText}">在售</span>
+    </a>
+    <div class="item-body">
+        <a class="item-title" th:href="@{'/item/detail/' + ${item.id}}" th:text="${item.title}">物品标题</a>
+        <div class="item-price">
+            <span class="unit">￥</span><span
+                th:text="${#numbers.formatDecimal(item.price, 1, 2)}">0.00</span>
+            <span class="origin" th:if="${item.originalPrice != null}"
+                  th:text="${'￥' + #numbers.formatDecimal(item.originalPrice, 1, 2)}">￥0.00</span>
+        </div>
+        <div class="item-meta">
+            <span th:text="${item.categoryName != null ? item.categoryName : '未分类'}">分类</span>
+            <span th:text="${(item.viewCount != null ? item.viewCount : 0) + ' 浏览'}">0 浏览</span>
+        </div>
+    </div>
+</article>
+
+</body>
+</html>

@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+</head>
+<body>
+
+<!-- ==================== 公共头部：标题与样式 ==================== -->
+<th:block th:fragment="head">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="校园二手闲置交易平台，教材、数码、生活用品一站式流转">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎒</text></svg>">
+</th:block>
+
+<!-- ==================== 顶部导航 ==================== -->
+<header th:fragment="nav(active)" class="site-header">
+    <div class="container nav-inner">
+        <a class="logo" th:href="@{/}">
+            <span class="dot">🎒</span>
+            <span th:text="${platformName != null ? platformName : '校园闲置集市'}">校园闲置集市</span>
+        </a>
+
+        <form class="nav-search" th:action="@{/item/list}" method="get">
+            <input type="text" name="keyword" placeholder="搜索教材、数码、生活用品…"
+                   th:value="${param.keyword}">
+            <button type="submit">搜索</button>
+        </form>
+
+        <nav class="nav-links">
+            <a th:href="@{/}" th:classappend="${active == 'index'} ? 'active'">首页</a>
+            <a th:href="@{/item/list}" th:classappend="${active == 'list'} ? 'active'">全部闲置</a>
+            <a th:href="@{/item/publish}" th:classappend="${active == 'publish'} ? 'active'">发布闲置</a>
+
+            <th:block th:if="${sessionUser != null}">
+                <a th:href="@{/admin}" sec:authorize="hasRole('ADMIN')">后台管理</a>
+                <div class="nav-user">
+                    <img th:src="${sessionUser.avatar != null ? sessionUser.avatar : '/images/avatar/default.svg'}"
+                         alt="头像">
+                    <a th:href="@{/user/center}" th:text="${sessionUser.nickname}">用户</a>
+                </div>
+                <form th:action="@{/auth/logout}" method="post" style="display:inline">
+                    <button type="submit" class="btn btn-ghost btn-sm">退出</button>
+                </form>
+            </th:block>
+            <th:block th:if="${sessionUser == null}">
+                <a th:href="@{/auth/login}">登录</a>
+                <a class="btn btn-primary btn-sm" th:href="@{/auth/register}">注册</a>
+            </th:block>
+        </nav>
+    </div>
+</header>
+
+<!-- ==================== 提示信息（Flash） ==================== -->
+<div th:fragment="alerts" class="container">
+    <div class="alert alert-success" th:if="${msg != null}" th:text="${msg}"
+         style="margin-top:16px"></div>
+    <div class="alert alert-error" th:if="${errorMsg != null}" th:text="${errorMsg}"
+         style="margin-top:16px"></div>
+</div>
+
+<!-- ==================== 分页 ==================== -->
+<div th:fragment="pagination(page, url)" class="pagination" th:if="${page != null and page.pages > 1}">
+    <a th:if="${page.hasPrev}" th:href="@{${url + 'page=' + (page.current - 1)}}">上一页</a>
+    <span th:unless="${page.hasPrev}" class="disabled">上一页</span>
+
+    <a th:each="p : ${page.navPages}"
+       th:href="@{${url + 'page=' + p}}"
+       th:text="${p}"
+       th:classappend="${p == page.current} ? 'current'">1</a>
+
+    <a th:if="${page.hasNext}" th:href="@{${url + 'page=' + (page.current + 1)}}">下一页</a>
+    <span th:unless="${page.hasNext}" class="disabled">下一页</span>
+
+    <span class="total" th:text="${'共 ' + page.total + ' 条'}">共 0 条</span>
+</div>
+
+<!-- ==================== 页脚 ==================== -->
+<footer th:fragment="footer" class="site-footer">
+    <div class="container footer-inner">
+        <div>
+            <strong th:text="${platformName != null ? platformName : '校园闲置集市'}">校园闲置集市</strong>
+            · 让闲置在校园里重新流动
+        </div>
+        <div>《Spring Boot 企业级项目开发》期末综合大作业 · 选题一</div>
+    </div>
+</footer>
+
+</body>
+</html>

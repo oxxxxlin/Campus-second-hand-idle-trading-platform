@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title th:text="${platformName != null ? '确认下单 · ' + platformName : '确认下单 · 校园闲置集市'}">确认下单 · 校园闲置集市</title>
+    <th:block th:replace="~{fragments/common :: head}"></th:block>
+</head>
+<body>
+
+<header th:replace="~{fragments/common :: nav('')}"></header>
+
+<div th:replace="~{fragments/common :: alerts}"></div>
+
+<main class="container">
+    <div class="card card-pad" style="max-width:720px;margin:24px auto">
+        <div class="section-head">
+            <h2>确认订单</h2>
+            <span class="small muted">请核对物品信息，下单后请在 30 分钟内完成支付</span>
+        </div>
+
+        <div style="display:flex;gap:16px;padding:16px;background:#fafbfc;border-radius:10px">
+            <img th:src="${item.coverImg != null ? item.coverImg : '/images/demo/placeholder.svg'}"
+                 alt="" style="width:110px;height:92px;object-fit:cover;border-radius:8px">
+            <div style="flex:1">
+                <div style="font-weight:600;font-size:15px" th:text="${item.title}">物品标题</div>
+                <div class="small muted mt-8" th:text="${'卖家：' + item.sellerName}">卖家</div>
+                <div class="small muted" th:text="${'交易地点：' + item.tradePlace}">地点</div>
+            </div>
+            <div style="color:#e5484d;font-size:22px;font-weight:700"
+                 th:text="${'￥' + #numbers.formatDecimal(item.price, 1, 2)}">￥0.00</div>
+        </div>
+
+        <form th:action="@{/order/create}" method="post" class="mt-16">
+            <input type="hidden" name="itemId" th:value="${item.id}">
+            <input type="hidden" name="token" th:value="${token}">
+
+            <div class="form-row">
+                <label class="form-label">给卖家留言（选填）</label>
+                <textarea class="form-control" name="remark" maxlength="100"
+                          placeholder="例如：我今晚 7 点后有空，可以在宿舍楼下交易吗？"
+                          style="min-height:80px"></textarea>
+            </div>
+
+            <div class="alert alert-info">
+                下单后物品将为你的订单锁定，其他同学无法再下单；若 30 分钟未支付，
+                系统会自动取消订单并把物品重新上架。
+            </div>
+
+            <div style="display:flex;gap:10px">
+                <button type="submit" class="btn btn-primary">提交订单</button>
+                <a class="btn" th:href="@{'/item/detail/' + ${item.id}}">返回物品详情</a>
+            </div>
+        </form>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/common :: footer}"></footer>
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

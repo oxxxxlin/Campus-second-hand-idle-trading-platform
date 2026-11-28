@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title th:text="${platformName != null ? '数据看板 · ' + platformName : '数据看板 · 校园闲置集市'}">数据看板 · 校园闲置集市</title>
+    <th:block th:replace="~{fragments/common :: head}"></th:block>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+</head>
+<body>
+
+<div class="admin-shell">
+    <aside th:replace="~{fragments/admin :: sidebar('dashboard')}"></aside>
+
+    <main class="admin-main">
+        <div th:replace="~{fragments/admin :: pageHead('数据看板', '后台 / 数据看板')}"></div>
+
+        <div class="alert alert-success" th:if="${msg != null}" th:text="${msg}"></div>
+        <div class="alert alert-error" th:if="${errorMsg != null}" th:text="${errorMsg}"></div>
+
+        <!-- 总览指标 -->
+        <div class="stat-cards">
+            <div class="stat-card">
+                <div class="label">注册用户</div>
+                <div class="value" th:text="${overview['userCount']}">0</div>
+                <div class="foot">累计注册账号数</div>
+            </div>
+            <div class="stat-card">
+                <div class="label">在售物品</div>
+                <div class="value" th:text="${overview['onSaleCount']}">0</div>
+                <div class="foot">
+                    待审核 <span th:text="${overview['pendingAuditCount']}">0</span> 件
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="label">累计订单</div>
+                <div class="value" th:text="${overview['orderCount']}">0</div>
+                <div class="foot">待支付 <span th:text="${overview['unpaidCount']}">0</span> 笔</div>
+            </div>
+            <div class="stat-card">
+                <div class="label">累计成交额</div>
+                <div class="value" style="color:#e5484d"
+                     th:text="${'￥' + #numbers.formatDecimal(overview['tradeAmount'], 1, 2)}">￥0.00</div>
+                <div class="foot">已支付与已完成订单合计</div>
+            </div>
+        </div>
+
+        <!-- 图表 -->
+        <div class="chart-grid">
+            <div class="chart-card">
+                <h3>近 7 天交易趋势</h3>
+                <div id="trendChart" class="chart"></div>
+            </div>
+            <div class="chart-card">
+                <h3>在售物品分类占比</h3>
+                <div id="pieChart" class="chart"></div>
+            </div>
+        </div>
+
+        <div class="chart-grid" style="grid-template-columns:1fr 1.2fr">
+            <div class="chart-card">
+                <h3>近 7 天新增用户</h3>
+                <div id="userChart" class="chart chart-sm"></div>
+            </div>
+
+            <div class="chart-card">
+                <h3>日交易统计（定时任务生成）</h3>
+                <div class="table-wrap" style="box-shadow:none">
+                    <table class="table">
+                        <thead>
+                        <tr>
+                            <th>日期</th>
+                            <th>新增用户</th>
+                            <th>新增物品</th>
+                            <th>订单数</th>
+                            <th>成交额</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="s : ${dailyStats}">
+                            <td th:text="${#temporals.format(s.statDate, 'MM-dd')}">日期</td>
+                            <td th:text="${s.newUserCount}">0</td>
+                            <td th:text="${s.newItemCount}">0</td>
+                            <td th:text="${s.orderCount}">0</td>
+                            <td style="color:#e5484d"
+                                th:text="${'￥' + #numbers.formatDecimal(s.tradeAmount, 1, 2)}">￥0.00</td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(dailyStats)}">
+                            <td colspan="5" class="muted" style="text-align:center;padding:30px">
+                                暂无统计数据，定时任务每日 00:30 自动生成
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script th:src="@{/js/app.js}"></script>
+<script>
+    (function () {
+        function load() {
+            fetch('/admin/api/dashboard?days=7')
+                .then(function (res) { return res.json(); })
+                .then(function (res) {
+                    if (!res || res.code !== 200) { return; }
+                    var d = res.data;
+                    renderTrend(d);
+                    renderPie(d);
+                    renderUser(d);
+                })
+                .catch(function (e) { console.error('看板数据加载失败', e); });
+        }
+
+        function renderTrend(d) {
+            var chart = echarts.init(document.getElementById('trendChart'));
+            chart.setOption({
+                tooltip: { trigger: 'axis' },
+                legend: { data: ['订单数', '成交额'], right: 0, top: 0, textStyle: { fontSize: 12 } },
+                grid: { left: 40, right: 46, top: 40, bottom: 30 },
+                xAxis: { type: 'category', data: d.days, axisLine: { lineStyle: { color: '#e9ebf0' } }, axisLabel: { color: '#86909c' } },
+                yAxis: [
+                    { type: 'value', name: '订单数', minInterval: 1, axisLabel: { color: '#86909c' }, splitLine: { lineStyle: { color: '#f2f3f5' } } },
+                    { type: 'value', name: '金额', axisLabel: { color: '#86909c' }, splitLine: { show: false } }
+                ],
+                series: [
+                    {
+                        name: '订单数', type: 'line', smooth: true, data: d.orderCounts,
+                        itemStyle: { color: '#ff8f1f' },
+                        areaStyle: { color: 'rgba(255,143,31,0.12)' }
+                    },
+                    {
+                        name: '成交额', type: 'line', smooth: true, yAxisIndex: 1, data: d.amounts,
+                        itemStyle: { color: '#2f7cf6' }
+                    }
+                ]
+            });
+        }
+
+        function renderPie(d) {
+            var chart = echarts.init(document.getElementById('pieChart'));
+            var data = d.categoryNames.map(function (name, i) {
+                return { name: name, value: d.categoryValues[i] };
+            });
+            chart.setOption({
+                tooltip: { trigger: 'item', formatter: '{b}: {c} 件 ({d}%)' },
+                legend: { orient: 'vertical', right: 0, top: 'center', textStyle: { fontSize: 12 } },
+                series: [{
+                    type: 'pie',
+                    radius: ['42%', '68%'],
+                    center: ['38%', '50%'],
+                    avoidLabelOverlap: true,
+                    itemStyle: { borderColor: '#fff', borderWidth: 2 },
+                    label: { show: false },
+                    data: data
+                }]
+            });
+        }
+
+        function renderUser(d) {
+            var chart = echarts.init(document.getElementById('userChart'));
+            chart.setOption({
+                tooltip: { trigger: 'axis' },
+                grid: { left: 40, right: 20, top: 30, bottom: 30 },
+                xAxis: { type: 'category', data: d.days, axisLabel: { color: '#86909c' }, axisLine: { lineStyle: { color: '#e9ebf0' } } },
+                yAxis: { type: 'value', minInterval: 1, axisLabel: { color: '#86909c' }, splitLine: { lineStyle: { color: '#f2f3f5' } } },
+                series: [{
+                    type: 'bar', data: d.userCounts, barWidth: '46%',
+                    itemStyle: { color: '#12a15c', borderRadius: [6, 6, 0, 0] }
+                }]
+            });
+        }
+
+        window.addEventListener('resize', function () {
+            ['trendChart', 'pieChart', 'userChart'].forEach(function (id) {
+                var el = document.getElementById(id);
+                if (el) { var instance = echarts.getInstanceByDom(el); if (instance) { instance.resize(); } }
+            });
+        });
+
+        load();
+    })();
+</script>
+</body>
+</html>

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+</head>
+<body>
+
+<!-- ==================== 后台左侧菜单 ==================== -->
+<aside th:fragment="sidebar(active)" class="admin-side">
+    <div class="admin-brand">
+        <span class="dot">🎒</span>
+        <span>闲置集市 · 后台</span>
+    </div>
+    <nav class="admin-menu">
+        <div class="group-title">数据</div>
+        <a th:href="@{/admin}" th:classappend="${active == 'dashboard'} ? 'active'">📊 数据看板</a>
+
+        <div class="group-title">内容管理</div>
+        <a th:href="@{/admin/item/audit}" th:classappend="${active == 'audit'} ? 'active'">🛡️ 物品审核</a>
+        <a th:href="@{/admin/item/list}" th:classappend="${active == 'item'} ? 'active'">📦 全部物品</a>
+        <a th:href="@{/admin/category/list}" th:classappend="${active == 'category'} ? 'active'">🗂️ 分类管理</a>
+
+        <div class="group-title">交易与用户</div>
+        <a th:href="@{/admin/order/list}" th:classappend="${active == 'order'} ? 'active'">🧾 订单管理</a>
+        <a th:href="@{/admin/user/list}" th:classappend="${active == 'user'} ? 'active'">👥 用户管理</a>
+
+        <div class="group-title">其他</div>
+        <a th:href="@{/}" target="_blank">🏠 返回前台</a>
+        <form th:action="@{/auth/logout}" method="post">
+            <button type="submit" class="btn btn-ghost btn-sm" style="color:#c9d1dc">退出登录</button>
+        </form>
+    </nav>
+</aside>
+
+<!-- ==================== 后台页面标题栏 ==================== -->
+<div th:fragment="pageHead(title, crumbs)" class="admin-top">
+    <div>
+        <h1 th:text="${title}">页面标题</h1>
+        <div class="crumbs" th:text="${crumbs}">后台 / 首页</div>
+    </div>
+    <div>
+        <span class="badge badge-orange"
+              th:text="${sessionUser != null ? '管理员：' + sessionUser.nickname : '管理员'}">管理员</span>
+    </div>
+</div>
+
+</body>
+</html>

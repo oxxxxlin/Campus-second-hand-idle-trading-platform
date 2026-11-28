@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title th:text="${platformName != null ? '订单管理 · ' + platformName : '订单管理 · 校园闲置集市'}">订单管理 · 校园闲置集市</title>
+    <th:block th:replace="~{fragments/common :: head}"></th:block>
+</head>
+<body>
+
+<div class="admin-shell">
+    <aside th:replace="~{fragments/admin :: sidebar('order')}"></aside>
+
+    <main class="admin-main">
+        <div th:replace="~{fragments/admin :: pageHead('订单管理', '后台 / 交易与用户 / 订单管理')}"></div>
+
+        <form class="filter-bar" th:action="@{/admin/order/list}" method="get">
+            <input type="text" class="form-control" name="keyword" placeholder="订单号 / 物品标题"
+                   th:value="${keyword}">
+            <select class="form-control" name="status">
+                <option value="">全部状态</option>
+                <option value="0" th:selected="${status != null and status == 0}">待支付</option>
+                <option value="1" th:selected="${status != null and status == 1}">待交付</option>
+                <option value="2" th:selected="${status != null and status == 2}">已完成</option>
+                <option value="3" th:selected="${status != null and status == 3}">已取消</option>
+            </select>
+            <button type="submit" class="btn btn-primary">筛选</button>
+            <a class="btn" th:href="@{/admin/order/list}">重置</a>
+        </form>
+
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                <tr>
+                    <th>订单号</th>
+                    <th>物品</th>
+                    <th>买家</th>
+                    <th>卖家</th>
+                    <th>金额</th>
+                    <th>状态</th>
+                    <th>下单时间</th>
+                    <th>备注 / 取消原因</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="o : ${page.records}">
+                    <td class="small" th:text="${o.orderNo}">订单号</td>
+                    <td>
+                        <a th:href="@{'/item/detail/' + ${o.itemId}}" target="_blank"
+                           th:text="${#strings.abbreviate(o.itemTitle, 20)}">物品</a>
+                    </td>
+                    <td th:text="${o.buyerName}">买家</td>
+                    <td th:text="${o.sellerName}">卖家</td>
+                    <td style="color:#e5484d;font-weight:600"
+                        th:text="${'￥' + #numbers.formatDecimal(o.amount, 1, 2)}">￥0.00</td>
+                    <td>
+                        <span class="badge" th:classappend="${o.statusClass}" th:text="${o.statusText}">状态</span>
+                    </td>
+                    <td class="small muted"
+                        th:text="${#temporals.format(o.createTime, 'yyyy-MM-dd HH:mm')}">时间</td>
+                    <td class="small muted"
+                        th:text="${o.cancelReason != null ? o.cancelReason : (o.remark != null ? o.remark : '-')}">
+                        备注
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(page.records)}">
+                    <td colspan="8" class="muted" style="text-align:center;padding:50px">暂无订单数据</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div th:replace="~{fragments/common :: pagination(${page}, ${urlPrefix})}"></div>
+    </main>
+</div>
+
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

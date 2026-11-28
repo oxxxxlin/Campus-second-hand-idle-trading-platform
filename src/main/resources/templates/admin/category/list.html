@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title th:text="${platformName != null ? '分类管理 · ' + platformName : '分类管理 · 校园闲置集市'}">分类管理 · 校园闲置集市</title>
+    <th:block th:replace="~{fragments/common :: head}"></th:block>
+</head>
+<body>
+
+<div class="admin-shell">
+    <aside th:replace="~{fragments/admin :: sidebar('category')}"></aside>
+
+    <main class="admin-main">
+        <div th:replace="~{fragments/admin :: pageHead('分类管理', '后台 / 内容管理 / 分类管理')}"></div>
+
+        <div class="alert alert-success" th:if="${msg != null}" th:text="${msg}"></div>
+        <div class="alert alert-error" th:if="${errorMsg != null}" th:text="${errorMsg}"></div>
+
+        <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:16px;align-items:start">
+
+            <div class="table-wrap">
+                <table class="table">
+                    <thead>
+                    <tr>
+                        <th>图标</th>
+                        <th>分类名称</th>
+                        <th>在售数量</th>
+                        <th>排序</th>
+                        <th>状态</th>
+                        <th style="width:140px">操作</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="c : ${categories}">
+                        <td style="font-size:20px" th:text="${c.icon}">📦</td>
+                        <td th:text="${c.name}" style="font-weight:500">分类</td>
+                        <td th:text="${c.itemCount}">0</td>
+                        <td th:text="${c.sort}">0</td>
+                        <td>
+                            <span class="badge badge-green" th:if="${c.status == 1}">启用</span>
+                            <span class="badge badge-gray" th:unless="${c.status == 1}">停用</span>
+                        </td>
+                        <td>
+                            <a class="btn btn-sm" th:href="@{'/admin/category/edit/' + ${c.id}}">编辑</a>
+                            <form th:action="@{'/admin/category/delete/' + ${c.id}}" method="post"
+                                  style="display:inline" data-confirm="确定删除该分类吗？">
+                                <button type="submit" class="btn btn-sm btn-danger">删除</button>
+                            </form>
+                        </td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(categories)}">
+                        <td colspan="6" class="muted" style="text-align:center;padding:40px">暂无分类</td>
+                    </tr>
+                    </tbody>
+                </table>
+                <div class="small muted" style="padding:12px 16px">
+                    提示：分类下有物品时不允许删除；分类数据变更后会自动清除 Redis 缓存。
+                </div>
+            </div>
+
+            <div class="card card-pad">
+                <h3 style="font-size:16px;margin-bottom:16px"
+                    th:text="${categoryForm.id != null} ? '编辑分类' : '新增分类'">新增分类</h3>
+                <form th:action="@{/admin/category/save}" th:object="${categoryForm}" method="post">
+                    <input type="hidden" th:field="*{id}">
+                    <div class="form-row">
+                        <label class="form-label">分类名称 <span class="req">*</span></label>
+                        <input type="text" class="form-control" th:field="*{name}" maxlength="32"
+                               placeholder="例如：教材书籍">
+                    </div>
+                    <div class="form-row">
+                        <label class="form-label">图标（emoji）</label>
+                        <input type="text" class="form-control" th:field="*{icon}" maxlength="4"
+                               placeholder="📚">
+                    </div>
+                    <div class="form-row">
+                        <label class="form-label">排序号（越小越靠前）</label>
+                        <input type="number" class="form-control" th:field="*{sort}" min="0">
+                    </div>
+                    <div class="form-row">
+                        <label class="form-label">状态</label>
+                        <select class="form-control" th:field="*{status}">
+                            <option value="1">启用</option>
+                            <option value="0">停用</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block">保存分类</button>
+                    <a class="btn btn-ghost btn-block mt-8" th:href="@{/admin/category/list}">清空表单</a>
+                </form>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

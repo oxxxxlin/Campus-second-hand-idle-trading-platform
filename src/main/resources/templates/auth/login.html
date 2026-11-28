@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title th:text="${platformName != null ? '登录 · ' + platformName : '登录 · 校园闲置集市'}">登录 · 校园闲置集市</title>
+    <th:block th:replace="~{fragments/common :: head}"></th:block>
+</head>
+<body>
+
+<header th:replace="~{fragments/common :: nav('')}"></header>
+
+<div class="auth-wrap">
+    <div class="auth-card">
+        <h2>欢迎回来</h2>
+        <p class="sub">登录后即可发布闲置、留言咨询、下单交易</p>
+
+        <div class="alert alert-error" th:if="${param.error != null}">用户名或密码错误，或账号已被禁用</div>
+        <div class="alert alert-success" th:if="${msg != null}" th:text="${msg}">提示</div>
+        <div class="alert alert-success" th:if="${param.logout != null}">你已安全退出登录</div>
+
+        <form th:action="@{/auth/doLogin}" method="post">
+            <div class="form-row">
+                <label class="form-label">用户名</label>
+                <input type="text" class="form-control" name="username" placeholder="请输入用户名" required
+                       autofocus>
+            </div>
+            <div class="form-row">
+                <label class="form-label">密码</label>
+                <input type="password" class="form-control" name="password" placeholder="请输入密码" required>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">登录</button>
+        </form>
+
+        <div class="auth-footer">
+            还没有账号？<a th:href="@{/auth/register}">立即注册</a>
+        </div>
+
+        <div class="demo-accounts">
+            <strong>演示账号（密码均为 123456）</strong><br>
+            管理员：admin　|　认证卖家：seller01<br>
+            普通用户：user01 / user02 / user03
+        </div>
+    </div>
+</div>
+
+<footer th:replace="~{fragments/common :: footer}"></footer>
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>
