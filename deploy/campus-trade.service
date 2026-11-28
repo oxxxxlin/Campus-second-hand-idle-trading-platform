@@ -1,0 +1,37 @@
+# ===================================================================
+# systemd 服务单元：开机自启 + 崩溃自动重启 + 日志交 journald
+# 安装：sudo cp campus-trade.service /etc/systemd/system/
+#       sudo systemctl daemon-reload && sudo systemctl enable --now campus-trade
+# ===================================================================
+[Unit]
+Description=Campus Trade (Spring Boot 校园二手闲置交易平台)
+Documentation=file:///opt/campus-trade/docs/Linux部署说明.md
+After=network.target mysqld.service redis.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+# 以专用低权限账号运行，避免 root 运行 Java 进程
+User=campus
+Group=campus
+WorkingDirectory=/opt/campus-trade
+# 生产配置通过 --spring.profiles.active=prod 激活，敏感信息走环境变量
+Environment="JAVA_OPTS=-Xms512m -Xmx1024m -XX:+UseG1GC -Duser.timezone=Asia/Shanghai"
+Environment="SPRING_PROFILES_ACTIVE=prod"
+ExecStart=/usr/bin/java $JAVA_OPTS -jar /opt/campus-trade/campus-trade.jar
+SuccessExitStatus=143
+Restart=on-failure
+RestartSec=10
+
+# 日志统一交给 journald，应用自身 logback 也会写 /opt/campus-trade/logs
+StandardOutput=journal
+StandardError=journal
+
+# 基础加固
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ReadWritePaths=/opt/campus-trade/uploads /opt/campus-trade/logs
+
+[Install]
+WantedBy=multi-user.target
