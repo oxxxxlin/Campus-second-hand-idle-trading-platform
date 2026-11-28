@@ -53,7 +53,7 @@ detect_pkg
 
 pkg_install() {
   case $PKG in
-    apt) DEBIAN_FRONTEND=noninteractive apt-get install -y -q "$@" >/dev/null ;;
+    apt) DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=600 install -y -q "$@" >/dev/null ;;
     dnf) dnf install -y -q "$@" >/dev/null ;;
     yum) yum install -y -q "$@" >/dev/null ;;
   esac
