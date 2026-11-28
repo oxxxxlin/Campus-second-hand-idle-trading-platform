@@ -1,382 +1,212 @@
-# 校园二手闲置交易平台 · Linux 部署说明
+# 校园二手闲置交易平台 · campus-trade
 
-> 适用环境：CentOS 7/8、Ubuntu 20.04/22.04、openEuler 等主流发行版
-> 部署架构：`浏览器 → Nginx(80) → Spring Boot(8080) → MySQL(3306) / Redis(6379) / RabbitMQ(5672，可选)`
-> 目标：Linux + JDK + Nginx 部署（第 10 章 高阶级要求）
+> 《Spring Boot 企业级项目开发》期末综合大作业 · **选题一** · 完成档位：**高阶级**（基础级 + 进阶级 + 高阶级考点全部落地）
+
+面向校内用户的二手闲置交易系统：**发布 → 审核 → 检索 → 留言咨询 → 下单 → 支付（模拟）→ 完成/取消**，全流程闭环。
+前台用户端与后台管理端分离，**全部页面使用 Thymeleaf 服务端渲染**（未使用 Vue / React 替代模板引擎考点）。
+
+![首页](docs/screenshots/01-home.png)
 
 ---
 
-## 一、环境要求
+## 一、技术栈与考点映射
 
-| 组件 | 版本 | 是否必须 | 说明 |
+| 层次 | 选型 | 章节 | 关键落地 |
 | --- | --- | --- | --- |
-| Linux | CentOS 7+ / Ubuntu 20.04+ | 必须 | 建议 2 核 4G 以上 |
-| JDK | 1.8（或 11） | 必须 | 项目 `java.version=1.8` |
-| MySQL | 8.0 | 必须 | 字符集 utf8mb4 |
-| Nginx | 1.18+ | 必须 | 反向代理 + 静态资源 |
-| Redis | 5.0+ | 建议 | 不启动时程序自动降级查库 |
-| RabbitMQ | 3.8+ | 可选 | 仅当 `app.mq.enabled=true` 时需要 |
-| Maven | 3.6+ | 打包机需要 | 也可在本地打包后上传 jar |
-
-服务器规划（单机部署示例）：
-
-| 服务 | 端口 | 备注 |
-| --- | --- | --- |
-| Nginx | 80 / 443 | 对外入口 |
-| Spring Boot | 8080 | 只监听内网/本机 |
-| MySQL | 3306 | 建议只允许本机访问 |
-| Redis | 6379 | 设置密码并限制访问来源 |
+| 核心框架 | Spring Boot 2.7.18（JDK 8 / 11 / 17 均可） | 1、2 | yml 多环境 `dev/test/prod`、`@ConfigurationProperties` 绑定 |
+| Web | Spring MVC | 3 | 参数绑定、`@Valid` 校验、多文件上传、`@ControllerAdvice` 全局异常 |
+| 模板引擎 | Thymeleaf | 4 | 24 个页面、`th:fragment` 片段复用、`th:field` 表单回显、`#temporals` |
+| 持久层 | MyBatis-Plus 3.5.3.1 | 5 | BaseMapper 单表 CRUD、XML 多表关联、动态 SQL、分页插件、逻辑删除 |
+| 数据库 | MySQL 8.0 | 5 | 7 张表 + 索引 + 字段注释 + 测试数据（每表 ≥ 5 条） |
+| 缓存 | Redis | 6 | 分类/热门/详情 Cache Aside、**穿透/击穿/雪崩三防**、异常降级、变更清缓存 |
+| 安全 | Spring Security | 7 | 三级角色、BCrypt、URL 级 + `@PreAuthorize` 方法级双重校验、自定义登录页 |
+| 消息 | RabbitMQ | 8 | TTL + 死信延迟队列，实现下单 30 分钟未支付自动取消（可开关） |
+| 任务/邮件 | Spring Task + JavaMailSender | 9 | 3 个定时任务、`@Async` 线程池异步发信 |
+| 部署 | Linux + systemd + Nginx | 10 | jar + systemd 开机自启、Nginx 反向代理与静态资源缓存、日志按天切割 |
 
 ---
 
-## 二、部署步骤
+## 二、快速开始
 
-### 2.1 安装基础软件
-
-**CentOS / openEuler：**
+### 方式一：Docker 拉起中间件（推荐）
 
 ```bash
-# JDK 8
-sudo yum install -y java-1.8.0-openjdk java-1.8.0-openjdk-devel
-# Nginx
-sudo yum install -y epel-release && sudo yum install -y nginx
-# MySQL 8（官方源）
-sudo rpm -Uvh https://dev.mysql.com/get/mysql80-community-release-el7-7.noarch.rpm
-sudo yum install -y mysql-community-server
-# Redis
-sudo yum install -y redis
+# MySQL(3306) + Redis(6379) + RabbitMQ(5672/15672)
+docker compose up -d
 
-java -version && nginx -v && mysql --version && redis-server --version
+# 导入建表与测试数据
+mysql -h127.0.0.1 -uroot -p123456 < sql/campus_trade.sql
+
+# 启动应用
+mvn spring-boot:run
 ```
 
-**Ubuntu / Debian：**
+### 方式二：已有本地环境
 
 ```bash
-sudo apt update
-sudo apt install -y openjdk-8-jdk nginx mysql-server redis-server
-java -version && nginx -v && mysql --version && redis-server --version
+mysql -u root -p < sql/campus_trade.sql          # 建库建表 + 测试数据
+# 修改 src/main/resources/application-dev.yml 中的数据库账号密码
+# Redis 可选：未启动时程序自动降级查库，不影响功能
+mvn spring-boot:run
 ```
 
-### 2.2 启动并初始化数据库
+打包部署：
 
 ```bash
-sudo systemctl enable --now mysqld      # Ubuntu: mysql
-# 获取初始随机密码（MySQL 8）
-sudo grep 'temporary password' /var/log/mysqld.log
-
-mysql -u root -p
-```
-
-```sql
-ALTER USER 'root'@'localhost' IDENTIFIED BY '请改成强密码';
-CREATE DATABASE IF NOT EXISTS campus_trade DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
--- 建议为应用单独建账号，而不是直接用 root
-CREATE USER 'campus'@'localhost' IDENTIFIED BY 'Campus@2026';
-GRANT ALL PRIVILEGES ON campus_trade.* TO 'campus'@'localhost';
-FLUSH PRIVILEGES;
-```
-
-导入建表脚本与测试数据（脚本内含 `CREATE DATABASE`，直接执行即可）：
-
-```bash
-mysql -u root -p < /opt/campus-trade/sql/campus_trade.sql
-# 验证
-mysql -u campus -p -e "USE campus_trade; SELECT COUNT(*) AS items FROM item;"
-```
-
-### 2.3 启动 Redis（可选但推荐）
-
-```bash
-sudo systemctl enable --now redis
-# 建议设置密码
-sudo sed -i 's/^# requirepass .*/requirepass Redis@2026/' /etc/redis.conf   # Ubuntu: /etc/redis/redis.conf
-sudo systemctl restart redis
-redis-cli -a Redis@2026 ping    # 返回 PONG
-```
-
-> 不安装 Redis 也能跑：程序对缓存做了异常降级，只是首页/分类每次都会查库。
-
-### 2.4 打包应用
-
-**方式一：服务器上打包**
-
-```bash
-cd /opt/campus-trade
 mvn clean package -DskipTests
-ls -lh target/campus-trade.jar
+java -jar target/campus-trade.jar --spring.profiles.active=prod
 ```
 
-**方式二：本地打包后上传**
+访问 <http://localhost:8080>（或经 Nginx `http://localhost`）
 
-```bash
-scp target/campus-trade.jar root@服务器IP:/opt/campus-trade/
-```
+### 测试账号（密码均为 `123456`）
 
-### 2.5 生产环境配置
+| 账号 | 角色 | 说明 |
+| --- | --- | --- |
+| `admin` | 超级管理员 | 登录后进入后台数据看板 |
+| `seller01` | 认证卖家 | 有在售物品与成交记录 |
+| `user01` / `user02` / `user03` | 普通用户 | 可下单、留言、发布 |
+| `user04` | 普通用户（已禁用） | 演示禁用账号无法登录 |
 
-编辑 `src/main/resources/application-prod.yml`（或打包后在外部用 `--spring.config.additional-location` 覆盖），至少确认以下项：
+> 首次启动时 `DemoAccountInitializer` 会校验演示账号密码，不一致则重置为 `123456`，避免导入脚本后登录不上。
 
-```yaml
-spring:
-  datasource:
-    url: jdbc:mysql://127.0.0.1:3306/campus_trade?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
-    username: campus
-    password: Campus@2026
-  redis:
-    host: 127.0.0.1
-    port: 6379
-    password: Redis@2026
-  thymeleaf:
-    cache: true          # 生产必须开启模板缓存
+---
 
-app:
-  upload-path: /data/campus-trade/uploads/    # 生产上传目录，需提前建好并授权
-  mail:
-    enabled: true       # 需要真实发信时改为 true 并配置 SMTP
-  mq:
-    enabled: false      # 有 RabbitMQ 时改为 true
+## 三、功能清单
 
-logging:
-  level:
-    com.campus.trade: info
-```
+**前台（用户端）**
 
-```bash
-sudo mkdir -p /data/campus-trade/uploads
-sudo chown -R appuser:appuser /data/campus-trade
-```
+* 首页：分类导航（带在售数量）、平台数据、热门闲置、最新上架
+* 检索：关键词模糊搜索、分类筛选、价格区间、四种排序、分页
+* 详情：多图画廊、成色/交易地点/卖家信息、实时浏览量、两级留言与回复、收藏
+* 发布：分类、标题、描述、价格、原价、成色、交易地点、多图上传（首图自动做封面）、违规词拦截
+* 我的发布：状态徽标、编辑（重新进审核）、下架、重新上架、删除
+* 我的订单：我买到的 / 我卖出的、状态筛选、模拟支付、取消、确认收货
+* 个人中心：资料修改、密码修改、头像上传、四项统计、最近浏览
+* 我的收藏 / 最近浏览：数据存 Redis，不建表
 
-### 2.6 创建系统用户并注册 systemd 服务
+**后台（管理端）**
 
-```bash
-# 专用低权限用户运行应用，避免 root 跑 Java 进程
-sudo useradd -r -s /sbin/nologin appuser
-sudo chown -R appuser:appuser /opt/campus-trade
-```
+* 数据看板：注册用户 / 在售物品 / 累计订单 / 成交额 + ECharts 趋势图与分类占比 + 日统计表
+* 物品审核：通过 / 驳回（驳回原因邮件通知卖家）
+* 全部物品：多条件筛选、违规下架
+* 分类管理：增删改、启停用、有物品时禁止删除
+* 订单管理：全平台查询、状态筛选
+* 用户管理：查询、启用禁用、重置密码、角色调整
 
-`/etc/systemd/system/campus-trade.service`：
+<table>
+<tr>
+<td><img src="docs/screenshots/02-list.png" alt="列表"></td>
+<td><img src="docs/screenshots/03-detail.png" alt="详情"></td>
+</tr>
+<tr>
+<td><img src="docs/screenshots/04-admin-dashboard.png" alt="后台看板"></td>
+<td><img src="docs/screenshots/06-user-center.png" alt="个人中心"></td>
+</tr>
+</table>
 
-```ini
-[Unit]
-Description=Campus Trade Spring Boot Application
-After=network.target mysqld.service redis.service
-Wants=mysqld.service
+---
 
-[Service]
-Type=simple
-User=appuser
-WorkingDirectory=/opt/campus-trade
-ExecStart=/usr/bin/java -Xms256m -Xmx512m -Duser.timezone=Asia/Shanghai \
-          -jar /opt/campus-trade/campus-trade.jar \
-          --spring.profiles.active=prod
-SuccessExitStatus=143
-Restart=on-failure
-RestartSec=5
-StandardOutput=append:/var/log/campus-trade/stdout.log
-StandardError=append:/var/log/campus-trade/stderr.log
+## 四、关键设计
 
-[Install]
-WantedBy=multi-user.target
-```
-
-> 说明：`WorkingDirectory` 决定了相对路径 `./uploads/` 的位置；本项目生产环境已把 `app.upload-path` 配成绝对路径 `/data/campus-trade/uploads/`，两者不冲突。
-
-```bash
-sudo mkdir -p /var/log/campus-trade && sudo chown appuser:appuser /var/log/campus-trade
-sudo systemctl daemon-reload
-sudo systemctl enable --now campus-trade
-sudo systemctl status campus-trade
-sudo journalctl -u campus-trade -f
-```
-
-启动成功标志（日志）：
+### 4.1 下单幂等 + 防超卖 + 超时取消
 
 ```text
-Started CampusTradeApplication in 8.3 seconds
-校园闲置集市启动成功  →  http://localhost:8080
+GET  /order/confirm/{itemId}  →  Redis 生成一次性 token（10 分钟）
+POST /order/create            →  token 0→1 原子校验（重复提交直接拒绝）
+                              →  UPDATE item SET status=3 WHERE id=? AND status=1
+                                 （影响行数=0 说明已被抢走，提示「手慢了」）
+                              →  INSERT orders（order_no 唯一索引兜底）
+                              →  RabbitMQ 延迟消息（30 分钟 TTL + 死信）
+消费者 / 定时任务              →  仍未支付则取消订单并恢复物品为在售
 ```
 
-### 2.7 配置 Nginx 反向代理
+MQ 关闭时由 `@Scheduled` 每 5 分钟兜底扫描，形成「实时消息 + 定时兜底」双保险。
 
-`/etc/nginx/conf.d/campus-trade.conf`：
+### 4.2 缓存三防（高阶级考点）
 
-```nginx
-upstream campus_trade_app {
-    server 127.0.0.1:8080;
-    keepalive 32;
-}
-
-server {
-    listen 80;
-    server_name trade.example.edu.cn;      # 没有域名就写服务器公网 IP
-
-    # 上传大小与 Spring Boot 的 5MB/25MB 限制保持一致
-    client_max_body_size 25m;
-
-    # 上传的图片与静态资源直接由 Nginx 返回，减轻 Java 进程压力
-    location /uploads/ {
-        alias /data/campus-trade/uploads/;
-        expires 7d;
-        access_log off;
-    }
-
-    location ~* ^/(css|js|images)/ {
-        proxy_pass http://campus_trade_app;
-        expires 7d;
-        access_log off;
-    }
-
-    location / {
-        proxy_pass http://campus_trade_app;
-        proxy_http_version 1.1;
-        proxy_set_header Host              $host;
-        proxy_set_header X-Real-IP         $remote_addr;
-        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_set_header Connection        "";
-        proxy_read_timeout 60s;
-        proxy_send_timeout 60s;
-    }
-
-    # 关闭目录列表、隐藏版本号
-    autoindex off;
-    server_tokens off;
-}
-```
-
-```bash
-sudo nginx -t                 # 配置语法检查
-sudo systemctl enable --now nginx
-sudo systemctl reload nginx
-```
-
-### 2.8 防火墙与 SELinux
-
-```bash
-# firewalld（CentOS）
-sudo firewall-cmd --permanent --add-service=http
-sudo firewall-cmd --permanent --add-service=https
-sudo firewall-cmd --reload
-# 不要对外开放 8080/3306/6379，只走 Nginx 入口
-
-# SELinux 允许 Nginx 反向代理（CentOS）
-sudo setsebool -P httpd_can_network_connect 1
-```
-
-### 2.9 验证部署
-
-```bash
-curl -I http://127.0.0.1:8080/            # 应用是否活着（返回 200 或 302）
-curl -I http://服务器IP/                   # 经过 Nginx 是否正常
-ss -lntp | grep -E '80|8080|3306|6379'
-```
-
-浏览器访问 `http://服务器IP/`，用测试账号登录：
-
-| 账号 | 密码 | 角色 |
-| --- | --- | --- |
-| admin | 123456 | 管理员（登录后自动进入 /admin 看板） |
-| seller01 | 123456 | 认证卖家 |
-| user01 / user02 / user03 | 123456 | 普通用户 |
-
-> **首次上线务必修改演示账号密码**：登录个人中心修改，或在数据库执行
-> `UPDATE user SET password='<新的 BCrypt 密文>' WHERE username='admin';`
-> 也可先把 `DemoAccountInitializer` 的演示重置逻辑关闭，再改密码。
-
----
-
-## 三、日常运维
-
-### 3.1 常用命令
-
-```bash
-sudo systemctl restart campus-trade     # 重启应用
-sudo systemctl stop campus-trade        # 停止
-sudo systemctl status campus-trade      # 状态
-sudo journalctl -u campus-trade --since "10 min ago"   # 最近日志
-tail -f /var/log/campus-trade/stdout.log               # 应用日志
-ls -lh /opt/campus-trade/logs/                          # Logback 滚动日志目录
-```
-
-### 3.2 日志与清理
-
-* Logback 配置了按天 + 按大小滚动，保留 30 天，路径见 `logback-spring.xml`；
-* 上传目录建议纳入定时备份：`tar -czf /backup/uploads-$(date +%F).tar.gz /data/campus-trade/uploads`；
-* 数据库每日备份：
-
-```bash
-# /etc/cron.daily/backup-campus-trade
-mysqldump -u campus -p'Campus@2026' --single-transaction campus_trade \
-  | gzip > /backup/campus_trade_$(date +%F).sql.gz
-find /backup -name 'campus_trade_*.sql.gz' -mtime +14 -delete
-```
-
-### 3.3 版本升级
-
-```bash
-sudo systemctl stop campus-trade
-sudo cp /opt/campus-trade/campus-trade.jar /opt/campus-trade/campus-trade.jar.bak
-sudo cp ~/campus-trade.jar /opt/campus-trade/campus-trade.jar
-sudo chown appuser:appuser /opt/campus-trade/campus-trade.jar
-sudo systemctl start campus-trade
-curl -I http://127.0.0.1:8080/
-```
-
----
-
-## 四、常见问题排查
-
-| 现象 | 可能原因 | 处理方式 |
-| --- | --- | --- |
-| 启动报 `Access denied for user` | 数据库账号/密码不对，或未授权 | 检查 `application-prod.yml`，`SHOW GRANTS FOR 'campus'@'localhost';` |
-| 启动报 `Unknown database 'campus_trade'` | 未执行建库脚本 | 重新导入 `sql/campus_trade.sql` |
-| 页面中文乱码 | 数据库或连接字符集不是 utf8mb4 | 库表 `utf8mb4`，JDBC URL 带 `characterEncoding=utf8` |
-| 图片上传后 404 | `upload-path` 目录不存在或无权限，或 Nginx `alias` 路径不一致 | 建目录并 `chown appuser`，核对 `app.upload-path` 与 Nginx `alias` 完全一致 |
-| 上传大图报错 | Nginx 与 Spring 限制不一致 | 同时调整 `client_max_body_size` 与 `max-file-size` |
-| 首页加载慢、日志大量 Redis 连接异常 | Redis 未启动或密码错误 | 启动 Redis / 修正密码；程序会自动降级，不影响功能 |
-| 定时任务没执行 | 服务器时区不是 Asia/Shanghai | `timedatectl set-timezone Asia/Shanghai`，并在启动参数加 `-Duser.timezone` |
-| 403 页面打不开后台 | 登录账号不是 ADMIN | 数据库中把 `role` 改为 `ADMIN` 后重新登录 |
-| 端口被占用 | 8080 已被其他进程使用 | `ss -lntp \| grep 8080`，或改 `server.port` |
-| 502 Bad Gateway | 应用没起来 / Nginx 代理地址错 | `systemctl status campus-trade`，`curl 127.0.0.1:8080` |
-
----
-
-## 五、可选：启用 RabbitMQ（高阶演示）
-
-```bash
-sudo yum install -y erlang
-sudo rpm -Uvh https://github.com/rabbitmq/rabbitmq-server/releases/download/v3.12.0/rabbitmq-server-3.12.0-1.el8.noarch.rpm
-sudo systemctl enable --now rabbitmq-server
-sudo rabbitmq-plugins enable rabbitmq_management
-# 创建业务账号
-sudo rabbitmqctl add_user campus 'Campus@2026'
-sudo rabbitmqctl set_permissions -p / campus ".*" ".*" ".*"
-```
-
-`application-prod.yml`：
-
-```yaml
-spring:
-  rabbitmq:
-    host: 127.0.0.1
-    port: 5672
-    username: campus
-    password: Campus@2026
-app:
-  mq:
-    enabled: true      # 开启后自动声明交换机/队列，下单投递延迟消息
-```
-
-开启后可在管理台 <http://服务器IP:15672> 查看 `campus.order.delay.queue` 与 `campus.order.queue`，演示"下单 30 分钟未支付自动取消"的异步流程；不开启时由每 5 分钟的定时任务兜底，业务结果一致。
-
----
-
-## 六、访问地址汇总
-
-| 用途 | 地址 |
+| 问题 | 做法 |
 | --- | --- |
-| 前台首页 | `http://服务器IP/` |
-| 登录 / 注册 | `http://服务器IP/auth/login`、`/auth/register` |
-| 后台数据看板 | `http://服务器IP/admin`（需 admin 登录） |
-| RabbitMQ 管理台（可选） | `http://服务器IP:15672` |
-| 应用直连（仅内网调试） | `http://127.0.0.1:8080/` |
+| 穿透 | 查不到的 id 写入 `__NULL__` 标记，TTL 60s，重复请求不再打库 |
+| 击穿 | `SETNX` 互斥锁（5s），仅一个线程回源，其余等待 50ms 后重读缓存 |
+| 雪崩 | TTL 叠加 0~60s 随机抖动，打散过期时间 |
+
+浏览量不参与缓存一致性：数据库原子自增 + Redis 计数器，页面读计数器，数字实时。
+
+### 4.3 权限三层防护
+
+1. **URL 级**：`SecurityConfig` 白名单 + `/admin/**` 仅 `ROLE_ADMIN`；
+2. **方法级**：后台 5 个 Controller 类级 `@PreAuthorize("hasRole('ADMIN')")`；
+3. **数据级**：Service 校验属主（编辑/下架/取消订单都判断 `userId`），防水平越权。
+
+---
+
+## 五、目录结构
+
+```
+campus-trade/
+├── pom.xml
+├── docker-compose.yml                 本地中间件（MySQL / Redis / RabbitMQ）
+├── sql/campus_trade.sql               建库建表 + 索引 + 测试数据（7 张表）
+├── deploy/
+│   ├── nginx.conf                     反向代理 + 静态资源 + 上传目录直读
+│   ├── campus-trade.service           systemd 开机自启单元
+│   └── deploy.sh                      一键打包上传重启脚本
+├── docs/
+│   ├── 开发文档.md                     需求分析 / E-R / 表结构 / 系统设计 / 测试 / 分工 / 答辩
+│   ├── Linux部署说明.md                环境安装 / systemd / Nginx / 运维 / 排错
+│   ├── 答辩PPT.pptx                   8 页答辩用
+│   └── screenshots/                   系统运行截图
+└── src/main/
+    ├── java/com/campus/trade/         67 个类 / 约 5300 行
+    │   ├── common/                    统一返回、分页、异常、常量
+    │   ├── config/                    Security、MyBatis-Plus、Redis、MVC、异步、MQ
+    │   ├── controller/ + controller/admin/
+    │   ├── service/ mapper/ entity/ dto/ vo/
+    │   └── task/ listener/ util/ security/
+    └── resources/
+        ├── templates/                 24 个页面 + 3 个 fragment
+        ├── static/                    app.css / app.js / 演示图片
+        ├── mapper/*.xml               6 个 XML（多表关联、动态 SQL）
+        └── application*.yml           dev / test / prod 三套环境
+```
+
+---
+
+## 六、本地验证记录
+
+提交前已在 Ubuntu 22.04 + JDK 20 + MariaDB 10.6（兼容 MySQL 8 语法）+ Redis 7 + RabbitMQ 3.12 + Nginx 1.24 上完整跑通：
+
+| 验证项 | 结果 |
+| --- | --- |
+| `mvn clean package` | 通过，产出 43 MB 可执行 jar |
+| 注册 / 登录 / 改资料 / 改密码 / 头像上传 | 通过（旧密码失效、头像落盘回显） |
+| 发布多图 + 违规词拦截 + 后台审核 + 邮件日志 | 通过 |
+| 关键词 / 分类 / 价格区间 / 排序 / 分页 | 通过 |
+| 留言与两级回复、收藏、最近浏览 | 通过（Redis List / Set 验证） |
+| 下单幂等（重复 token 拒绝）、支付、取消、完成 | 通过 |
+| RabbitMQ 延迟队列自动取消 + 库存恢复 | 通过（延迟 8s 实测，订单转「已取消」、物品回到在售） |
+| 缓存穿透（空值标记）、浏览量计数器 | 通过 |
+| 普通用户访问后台 | 403；管理员正常 |
+| Nginx 反代 + 静态资源 + 上传文件 | 通过（`/`、`/css/app.css`、`/uploads/**`） |
+
+---
+
+## 七、文档索引
+
+* 需求分析、数据库设计、系统设计、测试用例、组员分工、答辩要点 → [`docs/开发文档.md`](docs/开发文档.md)
+* Linux + Nginx 部署、systemd、备份、排错 → [`docs/Linux部署说明.md`](docs/Linux部署说明.md)
+* 现场答辩（8 页） → [`docs/答辩PPT.pptx`](docs/答辩PPT.pptx)
+
+---
+
+## 八、常见问题
+
+| 问题 | 处理 |
+| --- | --- |
+| 启动报数据库连接失败 | 检查 `application-dev.yml` 的账号密码，确认已导入 `sql/campus_trade.sql` |
+| Redis 未安装能否运行 | 能，缓存异常自动降级查库（日志 warn），只是首页每次查库 |
+| 图片上传后不显示 | 确认项目运行目录下已生成 `uploads/`，静态映射见 `WebMvcConfig` |
+| 想演示 RabbitMQ | `app.mq.enabled` 改为 `true` 并启动 RabbitMQ，见部署文档 |
+| 登录后进不了后台 | 只有 `role=ADMIN` 可访问 `/admin/**`，其余 403 |
+| 端口 8080 被占用 | `--server.port=8081` 启动，同时改 Nginx `proxy_pass` |
