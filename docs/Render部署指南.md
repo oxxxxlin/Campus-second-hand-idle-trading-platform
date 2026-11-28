@@ -36,15 +36,11 @@ User     : xxxxxxxx.root
 Password : 生成的密码（只显示一次）
 ```
 
-5. 左侧菜单 **SQL Editor**（Chat2Query），新建查询，先建库：
+5. **到此为止，不需要手动导入 SQL**
 
-```sql
-CREATE DATABASE IF NOT EXISTS campus_trade DEFAULT CHARACTER SET utf8mb4;
-```
-
-6. 把项目 `sql/campus_trade.sql` 的**全部内容**粘贴进去执行。文件较大（22KB），若编辑器报长度超限，改用左侧 **Data → Import** 上传该文件，目标库选 `campus_trade`。
-
-7. 验证：执行 `SELECT COUNT(*) FROM campus_trade.item;`，应返回 18。
+> 应用内置了 `SchemaInitializer`：启动时检测到空库，会自动执行 `db/init-data.sql`
+> 建 7 张表并写入 18 条演示数据（本机实测 127 ms）。直接用 TiDB 集群自带的 `test` 库即可，
+> 想用独立库名就先执行一句 `CREATE DATABASE IF NOT EXISTS campus_trade DEFAULT CHARACTER SET utf8mb4;`
 
 ---
 
